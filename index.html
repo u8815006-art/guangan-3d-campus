@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>萬丹鄉廣安國民小學 — 1989 藍晒圖 3D 虛擬校園漫遊</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d355e'/%3E%3Crect x='10' y='28' width='44' height='24' rx='2' fill='%23a63429'/%3E%3Cpolygon points='6,30 32,12 58,30' fill='%23ffd97d'/%3E%3Crect x='26' y='38' width='12' height='14' fill='%23f4eee0'/%3E%3C/svg%3E" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: "Microsoft JhengHei", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0d2238; color: #f4f8fc; user-select: none;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; }
+    canvas { display: block; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+
+    /* 玻璃擬態卡片共通 */
+    .glass {
+      background: rgba(12, 28, 48, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(173, 216, 255, 0.25);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32);
+      border-radius: 14px;
+    }
+
+    /* 左上角標題與地標解說 */
+    .header-card {
+      position: fixed; top: 14px; left: 14px; z-index: 20;
+      padding: 10px 14px; max-width: 285px;
+    }
+    .school-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 10.5px; letter-spacing: 0.6px; color: #ffd97d;
+      background: rgba(255, 217, 125, 0.14);
+      border: 1px solid rgba(255, 217, 125, 0.35);
+      padding: 2px 8px; border-radius: 999px; margin-bottom: 5px;
+    }
+    .header-card h1 { font-size: 15.5px; font-weight: 700; margin-bottom: 3px; color: #fff; }
+    #locTitle { font-size: 13px; font-weight: 700; color: #8fd3ff; margin-bottom: 2px; }
+    #locDesc { font-size: 11.5px; line-height: 1.45; color: rgba(235, 245, 255, 0.86); }
+
+    /* 左上角內嵌「此處療癒系校景明信片縮圖」 */
+    #miniHealingCard {
+      margin-top: 8px; position: relative; border-radius: 9px; overflow: hidden;
+      border: 1px solid rgba(255, 217, 125, 0.45); cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    #miniHealingCard:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(255, 217, 125, 0.3); }
+    #miniHealingImg { width: 100%; height: 96px; object-fit: cover; display: block; }
+    .mini-healing-cap {
+      position: absolute; inset: auto 0 0 0; padding: 5px 8px;
+      background: linear-gradient(transparent, rgba(8, 22, 40, 0.92));
+      font-size: 11px; font-weight: 700; color: #ffe7a8;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    /* 療癒系校景明信片藝廊彈窗（Lightbox） */
+    #healingModal {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(5, 14, 26, 0.84); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 18px;
+    }
+    #healingModal.open { display: flex; }
+    .hm-card {
+      width: min(940px, 95vw); max-height: 92vh; overflow-y: auto;
+      background: #0d2138; border: 1px solid rgba(255, 217, 125, 0.4);
+      border-radius: 18px; padding: 16px 18px; box-shadow: 0 22px 60px rgba(0,0,0,0.6);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .hm-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .hm-top h2 { font-size: 17px; color: #fff; }
+    .hm-sub { font-size: 12px; color: #ffd97d; font-weight: 600; }
+    .hm-close {
+      border: none; background: rgba(255,255,255,0.12); color: #fff;
+      width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 16px;
+    }
+    .hm-close:hover { background: rgba(235, 87, 87, 0.85); }
+    .hm-stage { position: relative; border-radius: 12px; overflow: hidden; background: #071322; }
+    #hmImg { width: 100%; max-height: 52vh; object-fit: contain; display: block; margin: 0 auto; }
+    .hm-nav {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      border: none; width: 40px; height: 40px; border-radius: 50%;
+      background: rgba(12, 28, 48, 0.72); color: #ffd97d; font-size: 20px; cursor: pointer;
+    }
+    .hm-nav:hover { background: rgba(43, 125, 233, 0.9); color: #fff; }
+    #hmPrev { left: 12px; }
+    #hmNext { right: 12px; }
+    .hm-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    #hmStory { font-size: 13px; line-height: 1.55; color: #dcebf9; flex: 1; min-width: 240px; }
+    .hm-actions { display: flex; align-items: center; gap: 8px; }
+    #hmCount { font-size: 12px; color: #9fd4ff; font-weight: 700; }
+    #hmTeleport {
+      border: none; background: linear-gradient(135deg, #f3a63b, #e17055);
+      color: #fff; font-weight: 700; font-size: 13px; padding: 8px 14px;
+      border-radius: 10px; cursor: pointer; font-family: inherit;
+    }
+    #hmTeleport:hover { filter: brightness(1.08); }
+    #hmThumbs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .hm-thumb {
+      flex: 0 0 96px; border: 2px solid transparent; border-radius: 8px; overflow: hidden;
+      background: #081728; cursor: pointer; padding: 0; text-align: center;
+    }
+    .hm-thumb.active { border-color: #ffd97d; }
+    .hm-thumb img { width: 100%; height: 54px; object-fit: cover; display: block; }
+    .hm-thumb span { display: block; font-size: 10px; color: #cde4f7; padding: 3px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* 頂部中央模式與日照切換條 */
+    .top-bar {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 22;
+      display: flex; align-items: center; gap: 4px; padding: 4px 7px;
+    }
+    .seg-group { display: flex; gap: 2px; background: rgba(0,0,0,0.28); padding: 3px; border-radius: 10px; }
+    .btn {
+      border: none; background: transparent; color: #d8e8f8;
+      font-size: 11.5px; font-weight: 600; padding: 5px 8px; border-radius: 8px;
+      cursor: pointer; transition: all 0.18s ease; white-space: nowrap;
+      font-family: inherit;
+    }
+    .btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .btn.active { background: #2b7de9; color: #fff; box-shadow: 0 2px 8px rgba(43, 125, 233, 0.45); }
+    .divider { width: 1px; height: 18px; background: rgba(255,255,255,0.2); }
+
+    /* 1:100 切層剖視控制條（僅模型模式出現，精簡不與左側重疊） */
+    #cutawayPanel {
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 21;
+      display: none; align-items: center; gap: 5px; padding: 5px 10px; white-space: nowrap;
+    }
+    .cut-label { font-size: 11.5px; color: #ffd97d; font-weight: 700; margin-right: 2px; white-space: nowrap; }
+
+    /* 左下角快速景點傳送列 */
+    .spots-panel {
+      position: fixed; bottom: 16px; left: 16px; z-index: 20;
+      padding: 10px 12px; max-width: 390px;
+    }
+    .spots-title { font-size: 11.5px; color: #9fd4ff; font-weight: 700; margin-bottom: 6px; }
+    #quickSpots { display: flex; flex-wrap: wrap; gap: 5px; }
+    .spot-chip {
+      border: 1px solid rgba(159, 212, 255, 0.28);
+      background: rgba(255, 255, 255, 0.08);
+      color: #eef6ff; font-size: 11.5px; padding: 4px 8px;
+      border-radius: 7px; cursor: pointer; transition: 0.16s; font-family: inherit;
+    }
+    .spot-chip:hover { background: rgba(43, 125, 233, 0.72); border-color: #8fd3ff; transform: translateY(-1px); }
+
+    /* 右下角：民國 78 年藍晒互動平面圖 */
+    #blueprintPanel {
+      position: fixed; bottom: 16px; right: 16px; z-index: 25;
+      width: 330px; padding: 10px; transition: width 0.25s ease;
+    }
+    #blueprintPanel.expanded { width: min(560px, 92vw); }
+    .bp-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 7px; gap: 6px;
+    }
+    .bp-title { font-size: 12.5px; font-weight: 700; color: #9fd4ff; }
+    .bp-controls { display: flex; align-items: center; gap: 4px; }
+    .bp-floor-btn {
+      border: 1px solid rgba(159, 212, 255, 0.35); background: rgba(13, 53, 94, 0.8);
+      color: #cfe9ff; font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px;
+      cursor: pointer; font-family: inherit;
+    }
+    .bp-floor-btn.active { background: #ffd97d; color: #0c2238; border-color: #ffd97d; }
+    #blueprintBody { width: 100%; border-radius: 8px; overflow: hidden; border: 1px solid rgba(159,212,255,0.4); }
+    .bp-svg { width: 100%; height: auto; display: block; }
+    .bp-room:hover rect { fill: rgba(255, 222, 89, 0.38) !important; stroke: #ffffff !important; }
+    .bp-tip { font-size: 11px; color: rgba(205, 230, 255, 0.8); margin-top: 5px; text-align: center; }
+
+    /* 操作小提示 */
+    .hint-bar {
+      position: fixed; top: 16px; right: 16px; z-index: 20;
+      padding: 8px 12px; font-size: 11.5px; color: rgba(230, 244, 255, 0.88);
+      max-width: 245px; line-height: 1.5;
+    }
+    .hint-bar kbd {
+      background: rgba(255,255,255,0.18); padding: 1px 5px; border-radius: 4px;
+      font-family: monospace; font-size: 11px; color: #ffd97d;
+    }
+
+    /* 傳送 Toast */
+    #toast {
+      position: fixed; top: 112px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      z-index: 40; padding: 7px 15px; border-radius: 999px;
+      background: rgba(13, 53, 94, 0.92); border: 1px solid #ffd97d;
+      color: #fff6dc; font-size: 12.5px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: all 0.25s ease;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* 手機虛擬搖桿 */
+    #mobileJoystick {
+      display: none; position: fixed; bottom: 135px; left: 24px; z-index: 30;
+      width: 96px; height: 96px; border-radius: 50%;
+      background: rgba(12, 28, 48, 0.52); border: 2px solid rgba(159, 212, 255, 0.45);
+      touch-action: none; align-items: center; justify-content: center;
+    }
+    #joyKnob {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: rgba(255, 217, 125, 0.82); box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+    }
+
+    @media (max-width: 960px) {
+      .hint-bar { display: none; }
+      .header-card { max-width: 240px; padding: 8px 10px; }
+      .top-bar { top: 12px; left: auto; right: 12px; transform: none; flex-wrap: wrap; max-width: 300px; }
+      #cutawayPanel { top: 64px; left: auto; right: 12px; transform: none; }
+      .spots-panel { display: none; }
+      #blueprintPanel { width: 220px; }
+      #mobileJoystick { display: flex; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- 左上角：學校標記、目前所在空間介紹 ＋ 此處療癒系校景縮圖 -->
+  <div class="header-card glass">
+    <div class="school-badge">空拍圖 × 115最新平面圖 × 療癒校景</div>
+    <h1>屏東縣萬丹鄉廣安國民小學</h1>
+    <div id="locTitle">廣安國小正門（1F）</div>
+    <div id="locDesc">正在載入校園景觀...</div>
+    <div id="miniHealingCard" title="點開鑑賞療癒系校景明信片">
+      <img id="miniHealingImg" alt="療癒系校景預覽" />
+      <div class="mini-healing-cap">
+        <span id="miniHealingLabel">🎨 療癒系校景</span>
+        <span>放大 ⤢</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 頂部中央：模式、療癒藝廊與光影切換 -->
+  <div class="top-bar glass">
+    <div class="seg-group">
+      <button id="btnModeWalk" class="btn active">🚶 漫遊</button>
+      <button id="btnModeModel" class="btn">🏛️ 1:100 模型</button>
+    </div>
+    <div class="divider"></div>
+    <div class="seg-group">
+      <button id="btnOpenGallery" class="btn">🎨 療癒校景</button>
+      <button id="btnTogglePins" class="btn active" title="顯示/隱藏 3D 打卡浮標">📍 浮標</button>
+      <button id="btnToggleCollision" class="btn active" title="切換實體碰撞防穿牆／自由穿牆模式">🧱 防穿牆</button>
+    </div>
+    <div class="divider"></div>
+    <div class="seg-group">
+      <button class="btn" data-time="morning">🌅 晨光</button>
+      <button class="btn active" data-time="noon">☀️ 晴空</button>
+      <button class="btn" data-time="sunset">🌇 夕陽</button>
+    </div>
+  </div>
+
+  <!-- 1:100 模型切層剖視控制條 -->
+  <div id="cutawayPanel" class="glass">
+    <span class="cut-label">切層剖視：</span>
+    <button class="btn active" data-cut="all">全棟＋屋頂</button>
+    <button class="btn" data-cut="3">看 3F</button>
+    <button class="btn" data-cut="2">剖視 2F</button>
+    <button class="btn" data-cut="1">剖視 1F</button>
+  </div>
+
+  <!-- 右上角操作提示 -->
+  <div class="hint-bar glass">
+    <div id="walkHint">
+      <strong>漫遊操作：</strong><br />
+      • <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向鍵散步（<kbd>Shift</kbd> 跑步）<br />
+      • 滑鼠按住拖曳可環顧四周<br />
+      • 按 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 換樓層，或走中央主樓梯上下樓<br />
+      • 按 <kbd>M</kbd> 切換 1:100 建築模型
+    </div>
+    <div id="modelHint" style="display:none;">
+      <strong>1:100 模型操作：</strong><br />
+      • 左鍵拖曳旋轉模型角度<br />
+      • 滾輪縮放、右鍵平移視角<br />
+      • 點上方按鈕可「掀開屋頂」透視每層教室！
+    </div>
+  </div>
+
+  <!-- 左下角：快速地標傳送按鈕 -->
+  <div class="spots-panel glass">
+    <div class="spots-title">📍 廣安經典地標快速傳送</div>
+    <div id="quickSpots"></div>
+  </div>
+
+  <!-- 右下角：民國 78 年互動藍晒平面圖 -->
+  <div id="blueprintPanel" class="glass">
+    <div class="bp-header">
+      <span class="bp-title">📐 115年最新平面圖（點擊傳送）</span>
+      <div class="bp-controls">
+        <button class="bp-floor-btn active" data-floor="1">1F</button>
+        <button class="bp-floor-btn" data-floor="2">2F</button>
+        <button class="bp-floor-btn" data-floor="3">3F</button>
+        <button id="btnBpToggleSize" class="bp-floor-btn" title="放大/縮小平面圖">⤢</button>
+      </div>
+    </div>
+    <div id="blueprintBody"></div>
+    <div class="bp-tip">點圖上任一教室、操場或廣園，即刻傳送過去！</div>
+  </div>
+
+  <!-- 手機虛擬搖桿 -->
+  <div id="mobileJoystick"><div id="joyKnob"></div></div>
+
+  <!-- 療癒系校景明信片藝廊彈窗 -->
+  <div id="healingModal">
+    <div class="hm-card">
+      <div class="hm-top">
+        <div>
+          <div id="hmSub" class="hm-sub">廣安國小療癒校景明信片</div>
+          <h2 id="hmTitle">廣安正門與廣園牌樓廣場</h2>
+        </div>
+        <button id="hmClose" class="hm-close" title="關閉">✕</button>
+      </div>
+      <div class="hm-stage">
+        <button id="hmPrev" class="hm-nav" title="上一張">‹</button>
+        <img id="hmImg" alt="廣安國小療癒校景圖" />
+        <button id="hmNext" class="hm-nav" title="下一張">›</button>
+      </div>
+      <div class="hm-footer">
+        <p id="hmStory"></p>
+        <div class="hm-actions">
+          <span id="hmCount">1 / 12</span>
+          <button id="hmTeleport">🚀 傳送到 3D 現場對照</button>
+        </div>
+      </div>
+      <div id="hmThumbs"></div>
+    </div>
+  </div>
+
+  <!-- 傳送提示 -->
+  <div id="toast"></div>
+
+  <!-- 離線可用本地 Three.js 與模組（雙擊 index.html 即可免伺服器直接開） -->
+  <script src="./lib/three.min.js"></script>
+  <script src="./lib/OrbitControls.js"></script>
+  <script src="./js/textures.js"></script>
+  <script src="./js/classrooms.js"></script>
+  <script src="./js/toilets.js"></script>
+  <script src="./js/building.js"></script>
+  <script src="./js/campus.js"></script>
+  <script src="./js/blueprint.js"></script>
+  <script src="./js/gallery.js"></script>
+  <script src="./js/collision.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
