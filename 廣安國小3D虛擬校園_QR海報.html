@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>屏東縣萬丹鄉廣安國小 3D 虛擬校園 — A4 體驗海報</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    body {
+      background: #dce7f2;
+      font-family: "Microsoft JhengHei", "Noto Sans TC", "PingFang TC", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 0 36px;
+      color: #16304c;
+    }
+
+    /* 螢幕預覽用工具列（列印自動隱藏） */
+    .print-toolbar {
+      position: sticky;
+      top: 12px;
+      z-index: 30;
+      background: rgba(13, 42, 74, 0.92);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+      font-size: 13.5px;
+    }
+    .print-btn {
+      border: none;
+      background: linear-gradient(135deg, #f5b041, #e67e22);
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .print-btn:hover { filter: brightness(1.08); }
+
+    /* A4 直式畫布：210mm × 297mm */
+    .poster {
+      width: 210mm;
+      height: 297mm;
+      background: linear-gradient(180deg, #dff1ff 0%, #f7fbff 32%, #fffaf2 72%, #eef7e8 100%);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 18px 50px rgba(13, 42, 74, 0.25);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12mm 13mm 10mm;
+    }
+
+    /* 頂部與底部廣安紅磚花磚裝飾帶 */
+    .brick-bar-top,
+    .brick-bar-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 5.5mm;
+      background: repeating-linear-gradient(
+        90deg,
+        #9f3227 0 14mm,
+        #e8e4dc 14mm 15.5mm,
+        #b84234 15.5mm 29.5mm,
+        #e8e4dc 29.5mm 31mm
+      );
+    }
+    .brick-bar-top { top: 0; }
+    .brick-bar-bottom { bottom: 0; }
+
+    /* 頂部主視覺標題區 */
+    .hero {
+      text-align: center;
+      margin-top: 2mm;
+    }
+    .pill {
+      display: inline-block;
+      background: #0f3660;
+      color: #ffe08a;
+      font-size: 10.5pt;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      padding: 1.8mm 5.5mm;
+      border-radius: 999px;
+      margin-bottom: 3mm;
+    }
+    .hero h1 {
+      font-size: 27pt;
+      font-weight: 900;
+      color: #0d2a4a;
+      letter-spacing: 2px;
+      line-height: 1.18;
+    }
+    .hero h1 span {
+      color: #b53629;
+    }
+    .subtitle {
+      margin-top: 2.2mm;
+      font-size: 12pt;
+      font-weight: 600;
+      color: #365675;
+    }
+
+    /* 4 張療癒校景圖拼貼藝廊 */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      grid-template-rows: 36mm 36mm;
+      gap: 3mm;
+      margin-top: 4.5mm;
+    }
+    .photo-card {
+      position: relative;
+      border-radius: 4mm;
+      overflow: hidden;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 45, 75, 0.14);
+      background: #cde0ef;
+    }
+    .photo-card.tall {
+      grid-row: span 2;
+    }
+    .photo-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .photo-tag {
+      position: absolute;
+      left: 2.5mm;
+      bottom: 2.2mm;
+      background: rgba(13, 42, 74, 0.84);
+      color: #fff6dc;
+      font-size: 8.5pt;
+      font-weight: 700;
+      padding: 1mm 2.8mm;
+      border-radius: 2mm;
+    }
+
+    /* 中央核心：超大 QR Code 掃碼卡片 + 亮點特色 */
+    .qr-section {
+      margin-top: 5mm;
+      background: #ffffff;
+      border: 2.5px solid #0f3660;
+      border-radius: 6mm;
+      padding: 5.5mm 6mm;
+      display: grid;
+      grid-template-columns: 58mm 1fr;
+      gap: 6mm;
+      align-items: center;
+      box-shadow: 0 8px 22px rgba(15, 54, 96, 0.12);
+    }
+    .qr-box {
+      text-align: center;
+      background: #f5f9fe;
+      border: 1.5px dashed #2b7de9;
+      border-radius: 4.5mm;
+      padding: 3.5mm 3mm 2.8mm;
+    }
+    .qr-box img {
+      width: 48mm;
+      height: 48mm;
+      display: block;
+      margin: 0 auto 2mm;
+      image-rendering: pixelated;
+    }
+    .qr-cta {
+      display: inline-block;
+      background: #b53629;
+      color: #ffffff;
+      font-size: 9.5pt;
+      font-weight: 800;
+      padding: 1mm 3.5mm;
+      border-radius: 999px;
+      letter-spacing: 0.8px;
+    }
+    .qr-info h2 {
+      font-size: 16pt;
+      font-weight: 900;
+      color: #0d2a4a;
+      margin-bottom: 2.5mm;
+    }
+    .qr-info p {
+      font-size: 10.2pt;
+      line-height: 1.55;
+      color: #2d4966;
+      margin-bottom: 3mm;
+    }
+    .url-pill {
+      background: #edf4fc;
+      border: 1px solid #b8d3f2;
+      border-radius: 2.5mm;
+      padding: 2mm 3mm;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 8.8pt;
+      font-weight: 700;
+      color: #0f3660;
+      word-break: break-all;
+      margin-bottom: 3mm;
+    }
+    .device-badges {
+      display: flex;
+      gap: 2.2mm;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 8.5pt;
+      font-weight: 700;
+      background: #eef7e8;
+      color: #26602d;
+      border: 1px solid #b8ddb2;
+      padding: 1mm 2.8mm;
+      border-radius: 999px;
+    }
+
+    /* 下半部：3 步驟操作教學 + 校園尋寶挑戰任務卡 */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4.5mm;
+      margin-top: 4.5mm;
+    }
+    .info-panel {
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 4.5mm;
+      padding: 4.2mm 4.8mm;
+      border: 1.5px solid #cfe0f0;
+    }
+    .info-panel.quest {
+      background: #fff9ec;
+      border-color: #f0ca7d;
+    }
+    .panel-title {
+      font-size: 11.5pt;
+      font-weight: 900;
+      color: #0d2a4a;
+      margin-bottom: 2.5mm;
+      display: flex;
+      align-items: center;
+      gap: 1.8mm;
+    }
+    .quest .panel-title { color: #9c4a14; }
+    .step-list,
+    .quest-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2mm;
+      font-size: 9.4pt;
+      line-height: 1.45;
+      color: #243e59;
+    }
+    .step-list li,
+    .quest-list li {
+      display: flex;
+      gap: 2mm;
+      align-items: flex-start;
+    }
+    .num {
+      flex: 0 0 5.2mm;
+      height: 5.2mm;
+      border-radius: 50%;
+      background: #1f6fd6;
+      color: #fff;
+      font-size: 8.5pt;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 0.3mm;
+    }
+    .chk {
+      flex: 0 0 4.5mm;
+      height: 4.5mm;
+      border: 1.6px solid #c46d1f;
+      border-radius: 1.2mm;
+      margin-top: 0.6mm;
+      background: #fff;
+    }
+
+    /* 頁尾落款 */
+    .footer {
+      text-align: center;
+      font-size: 8.5pt;
+      color: #4f6b85;
+      padding-top: 2mm;
+      border-top: 1px dashed #b9cde0;
+      margin-top: 3mm;
+    }
+    .footer strong { color: #0f3660; }
+
+    @media print {
+      body {
+        background: none;
+        padding: 0;
+      }
+      .print-toolbar {
+        display: none !important;
+      }
+      .poster {
+        box-shadow: none;
+        page-break-after: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-toolbar">
+    <span>📄 <strong>A4 直式彩色海報</strong>（列印時請勾選「背景圖形」、邊界選「無」）</span>
+    <button class="print-btn" onclick="window.print()">🖨️ 立即列印 / 另存 PDF</button>
+  </div>
+
+  <main class="poster">
+    <div class="brick-bar-top"></div>
+
+    <!-- 標題主視覺 -->
+    <header class="hero">
+      <div class="pill">屏東縣萬丹鄉 ・ 紅豆故鄉的數位校園體驗</div>
+      <h1>廣安國民小學 <span>3D 虛擬校園</span></h1>
+      <p class="subtitle">免安裝 App！拿起手機或平板掃一下，走進 1～3 樓教室、花磚走廊與萬丹紅豆田</p>
+    </header>
+
+    <!-- 精選療癒校景拼貼 -->
+    <section class="gallery-grid">
+      <div class="photo-card tall">
+        <img src="./assets/healing/basketball_dragon.jpg" alt="戶外籃球場獨輪車舞龍" />
+        <span class="photo-tag">🐉 東北角籃球場・廣安特色獨輪車舞龍</span>
+      </div>
+      <div class="photo-card">
+        <img src="./assets/healing/gate_plaza.jpg" alt="廣安國小正門與廣園牌樓" />
+        <span class="photo-tag">🏛️ 羅馬圓柱正門與廣園</span>
+      </div>
+      <div class="photo-card">
+        <img src="./assets/healing/corridor_5a.jpg" alt="三樓花磚走廊與五年甲班木牌" />
+        <span class="photo-tag">✨ 三樓花磚走廊・五年甲班</span>
+      </div>
+    </section>
+
+    <!-- 核心超大 QR Code 掃碼框 -->
+    <section class="qr-section">
+      <div class="qr-box">
+        <img src="./廣安國小3D校園_QRCode.png" alt="廣安國小 3D 虛擬校園 QR Code" />
+        <span class="qr-cta">📱 相機掃描立即逛校園</span>
+      </div>
+      <div class="qr-info">
+        <h2>歡迎走回我們的廣安國小！</h2>
+        <p>
+          依據民國 78 年珍貴竣工藍晒圖、最新 115 年各樓層平面圖與空拍實景，以純網頁程式碼打造出可自由走動的 3D 校園。
+          還能一鍵切換 <strong>1:100 建築剖視模型</strong>，並收藏 <strong>12 張廣安療癒系校景明信片</strong>！
+        </p>
+        <div class="url-pill">https://u8815006-art.github.io/guangan-3d-campus/</div>
+        <div class="device-badges">
+          <span class="badge">✔ 手機 / iPad 皆可玩</span>
+          <span class="badge">✔ 電腦支援 WASD 散步</span>
+          <span class="badge">✔ 免註冊・免費開放</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 學生操作指南 + 尋寶挑戰任務 -->
+    <section class="bottom-grid">
+      <div class="info-panel">
+        <div class="panel-title">🎮 3 步驟馬上上手</div>
+        <ul class="step-list">
+          <li><span class="num">1</span><span><strong>掃碼開啟網頁</strong>：平板或手機打開相機掃描上方 QR Code，直接進入廣安正門廣場。</span></li>
+          <li><span class="num">2</span><span><strong>自由散步或秒傳送</strong>：用左下角虛擬搖桿走進各間教室與廁所，或點右下角<strong>「115 年平面圖」</strong>直接傳送！</span></li>
+          <li><span class="num">3</span><span><strong>切換視角與時光</strong>：點上方切換<strong>「1:100 模型」</strong>掀開屋頂，或切換<strong>晨光／晴空／夕陽</strong>觀察影子變化！</span></li>
+        </ul>
+      </div>
+
+      <div class="info-panel quest">
+        <div class="panel-title">🧭 廣安小小探索家・尋寶任務</div>
+        <ul class="quest-list">
+          <li><span class="chk"></span><span>走上 <strong>2 樓自然教室</strong> 與 <strong>圖書室</strong>，看看黑板和書架長什麼樣子！</span></li>
+          <li><span class="chk"></span><span>走上 <strong>3 樓</strong> 找找看：<strong>黑色三角鋼琴</strong> 和 <strong>四座彩繪畫架</strong> 各在哪一間？</span></li>
+          <li><span class="chk"></span><span>沿著 <strong>司令台前 100 公尺直線跑道</strong> 衝刺，看看終點連通到哪裡？</span></li>
+          <li><span class="chk"></span><span>尋找校園裡 <strong>發光的金色相機浮標</strong>，打開廣安獨輪車舞龍療癒明信片！</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 頁尾 -->
+    <footer class="footer">
+      <strong>屏東縣萬丹鄉廣安國民小學</strong> ・ 數位校園導覽與自然空間探索教具 ・ 藍晒建築模型 × 萬丹紅豆田園 × 12 景療癒明信片
+    </footer>
+
+    <div class="brick-bar-bottom"></div>
+  </main>
+</body>
+</html>

@@ -190,6 +190,10 @@
     }
     state.floor = finalFloor;
     state.stairFlight = null;
+    if (typeof clearTapWalk === 'function') clearTapWalk();
+    if (typeof isCompactScreen === 'function' && isCompactScreen() && typeof closeCompactOverlays === 'function') {
+      closeCompactOverlays();
+    }
     updateFloorButtonsUI();
     blueprintApi.setFloor(finalFloor);
 
@@ -226,8 +230,16 @@
     document.getElementById('cutawayPanel').style.display = newMode === 'model' ? 'flex' : 'none';
     document.getElementById('walkHint').style.display = newMode === 'walk' ? 'block' : 'none';
     document.getElementById('modelHint').style.display = newMode === 'model' ? 'block' : 'none';
+    const joyEl = document.getElementById('mobileJoystick');
+    const tipEl = document.getElementById('touchTip');
+    if (joyEl) joyEl.style.visibility = newMode === 'walk' ? 'visible' : 'hidden';
+    if (tipEl) tipEl.style.visibility = newMode === 'walk' ? 'visible' : 'hidden';
+    if (typeof clearTapWalk === 'function') clearTapWalk();
 
     if (newMode === 'model') {
+      if (typeof isCompactScreen === 'function' && isCompactScreen() && typeof closeCompactOverlays === 'function') {
+        closeCompactOverlays();
+      }
       orbit.enabled = true;
       state.tween = null;
       if (animate) {
@@ -379,11 +391,108 @@
     btn.addEventListener('click', () => setTimeOfDay(btn.getAttribute('data-time')));
   });
 
-  // 藍晒圖展開／收合按鈕
+  // 藍晒圖展開／收合與全介面縮放控制（手機／橫屏預設收合全部視窗，視野 90% 乾淨清爽！）
+  const isCompactScreen = () => window.innerWidth <= 960 || window.innerHeight <= 580;
+
+  const headerCard = document.getElementById('headerCard');
+  const btnToggleHeader = document.getElementById('btnToggleHeader');
+  const headerToggleRow = document.getElementById('headerToggleRow');
+  const spotsPanel = document.getElementById('spotsPanel');
+  const btnToggleSpots = document.getElementById('btnToggleSpots');
   const bpPanel = document.getElementById('blueprintPanel');
+  const btnBpCollapse = document.getElementById('btnBpCollapse');
+  const topBar = document.getElementById('topBar');
+  const btnCompactMenu = document.getElementById('btnCompactMenu');
+  const btnCompactMap = document.getElementById('btnCompactMap');
+  const btnCompactGallery = document.getElementById('btnCompactGallery');
+  const btnCompactHide = document.getElementById('btnCompactHide');
+  const btnHideHud = document.getElementById('btnHideHud');
+  const restoreHudBtn = document.getElementById('restoreHudBtn');
+  const btnMobileSpots = document.getElementById('btnMobileSpots');
+
+  function setHeaderCollapsed(collapsed) {
+    headerCard.classList.toggle('collapsed', collapsed);
+    btnToggleHeader.textContent = collapsed ? '▾' : '▴';
+  }
+  headerToggleRow.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setHeaderCollapsed(!headerCard.classList.contains('collapsed'));
+  });
+
+  btnToggleSpots.addEventListener('click', () => {
+    const collapsed = spotsPanel.classList.toggle('collapsed');
+    btnToggleSpots.textContent = collapsed ? '▾' : '▴';
+  });
+
   document.getElementById('btnBpToggleSize').addEventListener('click', () => {
     bpPanel.classList.toggle('expanded');
   });
+
+  function closeCompactOverlays() {
+    topBar.classList.remove('drawer-open');
+    bpPanel.classList.remove('mobile-show');
+    spotsPanel.classList.remove('mobile-show');
+    btnCompactMenu.classList.remove('active');
+    btnCompactMap.classList.remove('active');
+  }
+
+  btnBpCollapse.addEventListener('click', () => {
+    if (isCompactScreen()) {
+      bpPanel.classList.remove('mobile-show');
+      btnCompactMap.classList.remove('active');
+    } else {
+      const collapsed = bpPanel.classList.toggle('collapsed');
+      btnBpCollapse.textContent = collapsed ? '展開' : '－';
+    }
+  });
+
+  btnCompactMenu.addEventListener('click', () => {
+    const willOpen = !topBar.classList.contains('drawer-open');
+    closeCompactOverlays();
+    if (willOpen) {
+      topBar.classList.add('drawer-open');
+      btnCompactMenu.classList.add('active');
+    }
+  });
+
+  btnCompactMap.addEventListener('click', () => {
+    const willOpen = !bpPanel.classList.contains('mobile-show');
+    closeCompactOverlays();
+    if (willOpen) {
+      bpPanel.classList.remove('collapsed');
+      bpPanel.classList.add('mobile-show');
+      btnCompactMap.classList.add('active');
+    }
+  });
+
+  btnCompactGallery.addEventListener('click', () => {
+    closeCompactOverlays();
+    galleryApi.openModal();
+  });
+
+  if (btnMobileSpots) {
+    btnMobileSpots.addEventListener('click', () => {
+      const willOpen = !spotsPanel.classList.contains('mobile-show');
+      closeCompactOverlays();
+      if (willOpen) {
+        spotsPanel.classList.remove('collapsed');
+        spotsPanel.classList.add('mobile-show');
+      }
+    });
+  }
+
+  function setHudHidden(hidden) {
+    document.body.classList.toggle('hud-hidden', hidden);
+    if (hidden) closeCompactOverlays();
+  }
+  btnHideHud.addEventListener('click', () => setHudHidden(true));
+  btnCompactHide.addEventListener('click', () => setHudHidden(true));
+  restoreHudBtn.addEventListener('click', () => setHudHidden(false));
+
+  // 手機／橫屏初始化：自動將左上角資訊卡縮成迷你膠囊，畫面 90% 無遮擋！
+  if (isCompactScreen()) {
+    setHeaderCollapsed(true);
+  }
 
   // 快捷景點傳送清單
   const quickList = document.getElementById('quickSpots');
@@ -392,6 +501,7 @@
     btn.className = 'spot-chip';
     btn.textContent = lm.name;
     btn.addEventListener('click', () => {
+      if (isCompactScreen()) closeCompactOverlays();
       teleportTo({ x: lm.x, z: lm.z, floor: lm.floor, yaw: lm.yaw, label: lm.name });
     });
     quickList.appendChild(btn);
@@ -407,7 +517,7 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   }
 
-  // 12. 鍵盤與滑鼠漫遊控制（免鎖定滑鼠，按住拖曳即可環顧四周！）
+  // 12. 鍵盤、真雙指獨立觸控（左手搖桿＋右手轉視角互不搶焦點）與「輕點地板自動行走（Tap-to-Walk）」
   window.addEventListener('keydown', (e) => {
     state.keys[e.code] = true;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -424,54 +534,133 @@
     state.keys[e.code] = false;
   });
 
+  // 輕點地板自動行走目標光環（琥珀金呼吸圈）
+  const tapMarkerGroup = new THREE.Group();
+  const tapRingMat = new THREE.MeshBasicMaterial({ color: 0xffd97d, side: THREE.DoubleSide, transparent: true, opacity: 0.88 });
+  const tapRing = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.52, 28), tapRingMat);
+  tapRing.rotation.x = -Math.PI / 2;
+  tapMarkerGroup.add(tapRing);
+  const tapDot = new THREE.Mesh(new THREE.CircleGeometry(0.16, 18), tapRingMat);
+  tapDot.rotation.x = -Math.PI / 2;
+  tapMarkerGroup.add(tapDot);
+  tapMarkerGroup.visible = false;
+  scene.add(tapMarkerGroup);
+
+  const walkRaycaster = new THREE.Raycaster();
+  const walkPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const walkHit = new THREE.Vector3();
+  state.tapTarget = null;
+
+  function clearTapWalk() {
+    state.tapTarget = null;
+    tapMarkerGroup.visible = false;
+  }
+
+  // 右手／滑鼠視角拖曳（獨立追蹤 lookPointerId，絕不和左手搖桿衝突！）
   const canvasEl = renderer.domElement;
+  let lookPointerId = null;
+  let lookStartX = 0, lookStartY = 0, lookDownTime = 0, lookMoved = 0;
+
   canvasEl.addEventListener('pointerdown', (e) => {
     if (state.mode !== 'walk') return;
+    if (lookPointerId !== null) return;
+    lookPointerId = e.pointerId;
     state.dragging = true;
     state.lastMouseX = e.clientX;
     state.lastMouseY = e.clientY;
+    lookStartX = e.clientX;
+    lookStartY = e.clientY;
+    lookDownTime = performance.now();
+    lookMoved = 0;
+    try { canvasEl.setPointerCapture(e.pointerId); } catch (_) {}
   });
-  window.addEventListener('pointermove', (e) => {
-    if (!state.dragging || state.mode !== 'walk') return;
+  canvasEl.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== lookPointerId || !state.dragging || state.mode !== 'walk') return;
     const dx = e.clientX - state.lastMouseX;
     const dy = e.clientY - state.lastMouseY;
     state.lastMouseX = e.clientX;
     state.lastMouseY = e.clientY;
-    state.yaw -= dx * 0.0042;
-    state.pitch = Math.max(-0.85, Math.min(0.85, state.pitch - dy * 0.0035));
+    lookMoved += Math.hypot(dx, dy);
+    const sensX = e.pointerType === 'touch' ? 0.0052 : 0.0042;
+    const sensY = e.pointerType === 'touch' ? 0.0042 : 0.0035;
+    // 觸控自然直覺：手指往左滑＝畫面往左捲（向右看）
+    const sign = e.pointerType === 'touch' ? 1 : -1;
+    state.yaw += sign * dx * sensX;
+    state.pitch = Math.max(-0.85, Math.min(0.85, state.pitch + sign * dy * sensY));
   });
-  window.addEventListener('pointerup', () => {
+  function endLookPointer(e) {
+    if (e.pointerId !== lookPointerId) return;
+    const elapsedTap = performance.now() - lookDownTime;
+    const wasQuickTap = lookMoved < 10 && elapsedTap < 320;
+    lookPointerId = null;
     state.dragging = false;
-  });
 
-  // 手機／平板虛擬搖桿支援
+    // 輕點 3D 地板 -> 自動走過去（Tap-to-Walk）！
+    if (wasQuickTap && state.mode === 'walk' && !state.tween) {
+      if (isCompactScreen()) closeCompactOverlays();
+      const rect = canvasEl.getBoundingClientRect();
+      const ndc = new THREE.Vector2(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1
+      );
+      walkRaycaster.setFromCamera(ndc, camera);
+      const curFloorY = state.pos.y - EYE_H;
+      walkPlane.constant = -curFloorY;
+      if (walkRaycaster.ray.intersectPlane(walkPlane, walkHit)) {
+        const dist = Math.hypot(walkHit.x - state.pos.x, walkHit.z - state.pos.z);
+        if (dist > 0.9 && dist < 42) {
+          const tx = Math.max(-71, Math.min(35, walkHit.x));
+          const tz = Math.max(-74, Math.min(21.5, walkHit.z));
+          state.tapTarget = { x: tx, z: tz };
+          tapMarkerGroup.position.set(tx, curFloorY + 0.08, tz);
+          tapMarkerGroup.visible = true;
+        }
+      }
+    }
+  }
+  canvasEl.addEventListener('pointerup', endLookPointer);
+  canvasEl.addEventListener('pointercancel', endLookPointer);
+
+  // 手機／平板左手虛擬搖桿（獨立追蹤 joyPointerId，可邊走邊用右手轉視角！）
   const joyZone = document.getElementById('mobileJoystick');
   const joyKnob = document.getElementById('joyKnob');
-  let joyActive = false;
+  let joyPointerId = null;
   let joyOrigin = { x: 0, y: 0 };
-  joyZone.addEventListener('pointerdown', (e) => {
-    e.stopPropagation();
-    joyActive = true;
-    const r = joyZone.getBoundingClientRect();
-    joyOrigin = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    joyZone.setPointerCapture(e.pointerId);
-  });
-  joyZone.addEventListener('pointermove', (e) => {
-    if (!joyActive) return;
-    const maxR = 34;
-    let dx = e.clientX - joyOrigin.x;
-    let dy = e.clientY - joyOrigin.y;
+
+  function updateJoyFromPointer(clientX, clientY) {
+    const maxR = 32;
+    let dx = clientX - joyOrigin.x;
+    let dy = clientY - joyOrigin.y;
     const dist = Math.hypot(dx, dy);
     if (dist > maxR) {
       dx = (dx / dist) * maxR;
       dy = (dy / dist) * maxR;
     }
     joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-    state.joyX = dx / maxR;
-    state.joyY = dy / maxR;
+    const normX = dx / maxR;
+    const normY = dy / maxR;
+    state.joyX = Math.abs(normX) < 0.08 ? 0 : normX;
+    state.joyY = Math.abs(normY) < 0.08 ? 0 : normY;
+  }
+
+  joyZone.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    if (joyPointerId !== null) return;
+    clearTapWalk();
+    joyPointerId = e.pointerId;
+    const r = joyZone.getBoundingClientRect();
+    joyOrigin = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    try { joyZone.setPointerCapture(e.pointerId); } catch (_) {}
+    updateJoyFromPointer(e.clientX, e.clientY);
   });
-  function resetJoy() {
-    joyActive = false;
+  joyZone.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== joyPointerId) return;
+    e.stopPropagation();
+    updateJoyFromPointer(e.clientX, e.clientY);
+  });
+  function resetJoy(e) {
+    if (e && e.pointerId !== joyPointerId) return;
+    joyPointerId = null;
     state.joyX = 0;
     state.joyY = 0;
     joyKnob.style.transform = 'translate(0px, 0px)';
@@ -510,12 +699,17 @@
       lastLandmarkId = id;
       const titleEl = document.getElementById('locTitle');
       const descEl = document.getElementById('locDesc');
+      const miniTitleEl = document.getElementById('headerMiniTitle');
       if (closest) {
-        titleEl.textContent = `${closest.name}（${state.floor}F）`;
+        const labelText = `${closest.name}（${state.floor}F）`;
+        titleEl.textContent = labelText;
+        if (miniTitleEl) miniTitleEl.textContent = `📍 ${labelText}`;
         descEl.textContent = closest.desc;
       } else {
-        titleEl.textContent = `廣安國小校園漫步（${state.floor}F）`;
-        descEl.textContent = '拖曳畫面環顧四周，按 WASD 散步，或點右下角 115 年最新平面圖直接傳送至各棟教室與操場。';
+        const labelText = `廣安國小校園漫步（${state.floor}F）`;
+        titleEl.textContent = labelText;
+        if (miniTitleEl) miniTitleEl.textContent = `📍 ${labelText}`;
+        descEl.textContent = '拖曳畫面環顧四周，輕點地板自動走路或點 115 年平面圖傳送至各棟教室與操場。';
       }
     }
   }
@@ -546,7 +740,7 @@
         state.pitch = state.tween.startPitch + (state.tween.endPitch - state.tween.startPitch) * ease;
         if (k >= 1) state.tween = null;
       } else {
-        // 鍵盤與虛擬搖桿移動
+        // 鍵盤與虛擬搖桿移動（類比力道控制速度）
         let moveF = 0, moveR = 0;
         if (state.keys['KeyW'] || state.keys['ArrowUp']) moveF += 1;
         if (state.keys['KeyS'] || state.keys['ArrowDown']) moveF -= 1;
@@ -555,8 +749,10 @@
         moveF -= state.joyY;
         moveR += state.joyX;
 
-        const speed = (state.keys['ShiftLeft'] || state.keys['ShiftRight']) ? 13.5 : 7.2;
-        if (Math.abs(moveF) > 0.01 || Math.abs(moveR) > 0.01) {
+        const baseSpeed = (state.keys['ShiftLeft'] || state.keys['ShiftRight']) ? 13.5 : 7.2;
+        const inputMag = Math.min(1, Math.hypot(moveF, moveR));
+        if (inputMag > 0.02) {
+          clearTapWalk();
           const fwdX = -Math.sin(state.yaw);
           const fwdZ = -Math.cos(state.yaw);
           const rightX = Math.cos(state.yaw);
@@ -564,8 +760,9 @@
           const vx = fwdX * moveF + rightX * moveR;
           const vz = fwdZ * moveF + rightZ * moveR;
           const len = Math.hypot(vx, vz) || 1;
-          const rawNextX = state.pos.x + (vx / len) * speed * dt;
-          const rawNextZ = state.pos.z + (vz / len) * speed * dt;
+          const stepSpeed = baseSpeed * inputMag;
+          const rawNextX = state.pos.x + (vx / len) * stepSpeed * dt;
+          const rawNextZ = state.pos.z + (vz / len) * stepSpeed * dt;
           if (state.collisionEnabled && collisionSystem) {
             const footY = state.pos.y - EYE_H;
             const resolved = collisionSystem.resolveMove(state.pos.x, state.pos.z, rawNextX, rawNextZ, footY);
@@ -574,6 +771,34 @@
           } else {
             state.pos.x = Math.max(-71.5, Math.min(35.5, rawNextX));
             state.pos.z = Math.max(-74.5, Math.min(21.8, rawNextZ));
+          }
+        } else if (state.tapTarget) {
+          // 輕點地板自動行走（Tap-to-Walk）
+          const dx = state.tapTarget.x - state.pos.x;
+          const dz = state.tapTarget.z - state.pos.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 0.45) {
+            clearTapWalk();
+          } else {
+            const step = Math.min(dist, 6.8 * dt);
+            const rawNextX = state.pos.x + (dx / dist) * step;
+            const rawNextZ = state.pos.z + (dz / dist) * step;
+            const prevX = state.pos.x, prevZ = state.pos.z;
+            if (state.collisionEnabled && collisionSystem) {
+              const footY = state.pos.y - EYE_H;
+              const resolved = collisionSystem.resolveMove(state.pos.x, state.pos.z, rawNextX, rawNextZ, footY);
+              state.pos.x = resolved.x;
+              state.pos.z = resolved.z;
+              // 若被牆完全擋住無法前進則停止自動行走
+              if (Math.hypot(state.pos.x - prevX, state.pos.z - prevZ) < step * 0.15) {
+                clearTapWalk();
+              }
+            } else {
+              state.pos.x = Math.max(-71.5, Math.min(35.5, rawNextX));
+              state.pos.z = Math.max(-74.5, Math.min(21.8, rawNextZ));
+            }
+            const pulse = 1 + Math.sin(elapsed * 7) * 0.16;
+            tapRing.scale.set(pulse, pulse, 1);
           }
         }
 
