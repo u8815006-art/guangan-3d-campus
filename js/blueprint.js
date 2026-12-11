@@ -37,27 +37,35 @@ window.CampusApp.initBlueprintMap = function (containerEl, onTeleport) {
       { id: 'garden', name: '★廣園生態池', x1: 5.5, z1: -30, x2: 21, z2: -14.5, tx: 15.5, tz: -11.5, yaw: 0.2 },
       { id: 'playground', name: '遊戲器材區', x1: 5.5, z1: -41, x2: 21, z2: -30.5, tx: 14.5, tz: -32.0, yaw: 0.6 },
       { id: 'longjump', name: '跳遠場', x1: -4.5, z1: -61, x2: 1.5, z2: -41.5, tx: -1.8, tz: -44.5, yaw: 0 },
-      { id: 'basketball', name: '★戶外籃球場', x1: 3.2, z1: -67, x2: 19.5, z2: -44, tx: 2.2, tz: -55.5, yaw: -Math.PI / 2 },
+      { id: 'basketball', name: '★戶外籃球場', x1: 3.2, z1: -67, x2: 19.5, z2: -44, tx: 1.4, tz: -41.6, yaw: -0.66 },
       { id: 'farm', name: '農作物區', x1: -17, z1: -68, x2: -8, z2: -60, tx: -12.5, tz: -58.0, yaw: 0 },
       { id: 'sprint100', name: '100m直道(通廚房)', x1: -64.5, z1: -71, x2: -58.0, z2: 11, tx: -61.2, tz: 9.0, yaw: 0 },
-      { id: 'kitchen', name: '幼兒園廚房', x1: -66.5, z1: 11.8, x2: -57.5, z2: 18.5, tx: -61.2, tz: 9.0, yaw: Math.PI },
+      { id: 'kitchen', name: '幼兒園廚房', x1: -66.5, z1: 15.8, x2: -58.0, z2: 22.1, tx: -62.4, tz: 14.0, yaw: Math.PI },
       { id: 'infield', name: '綜合球場(無球架)', x1: -51, z1: -50, x2: -39, z2: -25, tx: -46.0, tz: -55.0, yaw: -Math.PI * 0.72 },
-      { id: 'stage', name: '★司令台', x1: -71.5, z1: -44, x2: -65.0, z2: -31, tx: -62.5, tz: -37.5, yaw: -Math.PI / 2 }
+      { id: 'stage', name: '★司令台', x1: -71.5, z1: -44, x2: -65.0, z2: -31, tx: -62.5, tz: -37.5, yaw: -Math.PI / 2 },
+      { id: 'stair_main_1', name: '主梯↑2F', x1: -8.4, z1: -4.2, x2: -3.7, z2: 4.2, tx: -2.5, tz: 0, yaw: Math.PI / 2, isStair: true },
+      { id: 'stair_east_1', name: '北梯↑', x1: -4.5, z1: -35.35, x2: 3.0, z2: -31.85, tx: -5.4, tz: -34.4, yaw: -Math.PI / 2, isStair: true },
+      { id: 'stair_west_1', name: '西梯↑', x1: -54.6, z1: 5.25, x2: -47.1, z2: 8.75, tx: -46.0, tz: 7.8, yaw: Math.PI / 2, isStair: true }
     ],
     2: [
       { id: 'meeting2', name: '2F 會議室', x1: -4.5, z1: 6.35, x2: 4.5, z2: 13.85, tx: -3.0, tz: 10.1, yaw: -Math.PI / 2 },
-      { id: 'skywalk2', name: '空中走廊(挑空)', x1: -4.5, z1: -6.35, x2: 4.5, z2: 6.35, tx: -3.2, tz: 0, yaw: -Math.PI / 2 },
+      { id: 'skywalk2', name: '★空中走廊', x1: -5.58, z1: -6.35, x2: -3.20, z2: 6.35, tx: -4.45, tz: 0, yaw: -Math.PI / 2, isSkywalk: true },
+      { id: 'atrium2', name: '挑空 OPEN', x1: -3.20, z1: -6.25, x2: 4.5, z2: 6.25, tx: -4.45, tz: 0, yaw: -Math.PI / 2, isVoid: true },
       { id: 'library2', name: '2F 圖書室', x1: -4.5, z1: -22.85, x2: 3.0, z2: -6.35, tx: -5.8, tz: -16.0, yaw: Math.PI / 2 },
       { id: 'lab2', name: '★2F 自然教室', x1: -4.5, z1: -31.85, x2: 3.0, z2: -22.85, tx: -0.7, tz: -26.5, yaw: 0 },
       { id: 'c3a', name: '三甲', x1: -17.5, z1: -3.75, x2: -8.5, z2: 3.75, tx: -13.0, tz: -5.2, yaw: 0 },
       { id: 'c4a', name: '四甲', x1: -26.5, z1: -3.75, x2: -17.5, z2: 3.75, tx: -22.0, tz: -5.2, yaw: 0 },
       { id: 'c1a', name: '一甲', x1: -35.5, z1: -3.75, x2: -26.5, z2: 3.75, tx: -31.0, tz: -5.2, yaw: 0 },
       { id: 'c2a', name: '二甲', x1: -44.5, z1: -3.75, x2: -35.5, z2: 3.75, tx: -40.0, tz: -5.2, yaw: 0 },
-      { id: 'kinder2', name: '幼兒園混齡', x1: -54.6, z1: -3.75, x2: -47.1, z2: 5.25, tx: -46.0, tz: 0, yaw: Math.PI / 2 }
+      { id: 'kinder2', name: '幼兒園混齡', x1: -54.6, z1: -3.75, x2: -47.1, z2: 5.25, tx: -46.0, tz: 0, yaw: Math.PI / 2 },
+      { id: 'stair_main_2', name: '蝴蝶梯⇅', x1: -8.4, z1: -4.2, x2: -5.58, z2: 4.2, tx: -6.2, tz: -5.1, yaw: Math.PI, isStair: true },
+      { id: 'stair_east_2', name: '北梯⇅', x1: -4.5, z1: -35.35, x2: 3.0, z2: -31.85, tx: -5.4, tz: -34.4, yaw: -Math.PI / 2, isStair: true },
+      { id: 'stair_west_2', name: '西梯⇅', x1: -54.6, z1: 5.25, x2: -47.1, z2: 8.75, tx: -46.0, tz: 7.8, yaw: Math.PI / 2, isStair: true }
     ],
     3: [
       { id: 'aid3', name: '3F 教具室', x1: -4.5, z1: 6.35, x2: 4.5, z2: 13.85, tx: -3.0, tz: 10.1, yaw: -Math.PI / 2 },
-      { id: 'av3', name: '★3F 視聽教室', x1: -4.5, z1: -6.35, x2: 4.5, z2: 6.35, tx: 0, tz: 2.8, yaw: 0 },
+      { id: 'av3_corridor', name: '視聽走廊', x1: -5.58, z1: -6.35, x2: -3.30, z2: 6.35, tx: -4.45, tz: -4.8, yaw: -Math.PI / 2 },
+      { id: 'av3', name: '★3F 視聽教室', x1: -3.30, z1: -6.35, x2: 4.5, z2: 6.35, tx: -4.45, tz: -4.8, yaw: -Math.PI / 2 },
       { id: 'after3', name: '課照教室', x1: -4.5, z1: -13.85, x2: 4.5, z2: -6.35, tx: -5.8, tz: -10.1, yaw: Math.PI / 2 },
       { id: 'pc3', name: '電腦教室', x1: -4.5, z1: -22.85, x2: 3.0, z2: -13.85, tx: -5.8, tz: -18.3, yaw: Math.PI / 2 },
       { id: 'arch3', name: '檔案室', x1: -4.5, z1: -31.85, x2: 3.0, z2: -22.85, tx: -5.8, tz: -27.3, yaw: Math.PI / 2 },
@@ -65,7 +73,10 @@ window.CampusApp.initBlueprintMap = function (containerEl, onTeleport) {
       { id: 'c5a', name: '★五甲走廊', x1: -26.5, z1: -3.75, x2: -17.5, z2: 3.75, tx: -22.0, tz: -5.2, yaw: -Math.PI * 0.42 },
       { id: 'c6a', name: '六甲', x1: -35.5, z1: -3.75, x2: -26.5, z2: 3.75, tx: -31.0, tz: -5.2, yaw: 0 },
       { id: 'music3', name: '音樂教室', x1: -44.5, z1: -3.75, x2: -35.5, z2: 3.75, tx: -40.0, tz: -5.2, yaw: 0 },
-      { id: 'art3', name: '美勞教室', x1: -54.6, z1: -3.75, x2: -47.1, z2: 5.25, tx: -46.0, tz: -5.0, yaw: -Math.PI * 0.25 }
+      { id: 'art3', name: '美勞教室', x1: -54.6, z1: -3.75, x2: -47.1, z2: 5.25, tx: -46.0, tz: -5.0, yaw: -Math.PI * 0.25 },
+      { id: 'stair_main_3', name: '主梯↓2F', x1: -8.4, z1: -4.2, x2: -5.58, z2: 4.2, tx: -7.6, tz: -5.1, yaw: Math.PI, isStair: true },
+      { id: 'stair_east_3', name: '北梯↓', x1: -4.5, z1: -35.35, x2: 3.0, z2: -31.85, tx: -5.4, tz: -32.7, yaw: -Math.PI / 2, isStair: true },
+      { id: 'stair_west_3', name: '西梯↓', x1: -54.6, z1: 5.25, x2: -47.1, z2: 8.75, tx: -46.0, tz: 6.1, yaw: Math.PI / 2, isStair: true }
     ]
   };
 
@@ -121,16 +132,50 @@ window.CampusApp.initBlueprintMap = function (containerEl, onTeleport) {
       const y = Math.min(p1.y, p2.y);
       const w = Math.abs(p2.x - p1.x);
       const h = Math.abs(p2.y - p1.y);
+      const isStair = Boolean(r.isStair);
+      const isVoid = Boolean(r.isVoid);
+      const isSkywalk = Boolean(r.isSkywalk);
       const isHighlight = r.name.includes('★') || r.id === 'basketball' || r.id === 'sprint100';
-      const fillCol = isHighlight ? 'rgba(255, 217, 125, 0.22)' : 'rgba(130, 198, 255, 0.14)';
-      const strokeCol = isHighlight ? '#ffd97d' : '#a8daff';
+      const fillCol = isVoid
+        ? 'rgba(10, 34, 62, 0.35)'
+        : (isStair
+          ? 'rgba(126, 232, 180, 0.26)'
+          : (isHighlight ? 'rgba(255, 217, 125, 0.22)' : 'rgba(130, 198, 255, 0.14)'));
+      const strokeCol = isVoid ? 'rgba(159,212,255,0.65)' : (isStair ? '#7ee8b4' : (isHighlight ? '#ffd97d' : '#a8daff'));
+      const dashAttr = isVoid ? ' stroke-dasharray="3 2"' : '';
+
+      // 樓梯區塊附加階梯踏線符號；2F 空中走廊畫出東緣微弧線；挑空區畫出斜對角虛線
+      let stairHatch = '';
+      if (isVoid) {
+        stairHatch = `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + w).toFixed(1)}" y2="${(y + h).toFixed(1)}" stroke="rgba(159,212,255,0.3)" stroke-width="0.6" stroke-dasharray="3 2" style="pointer-events:none;"/>`
+          + `<line x1="${(x + w).toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + h).toFixed(1)}" stroke="rgba(159,212,255,0.3)" stroke-width="0.6" stroke-dasharray="3 2" style="pointer-events:none;"/>`;
+      } else if (isSkywalk) {
+        stairHatch = `<path d="M ${(x + w).toFixed(1)} ${(y + 3).toFixed(1)} Q ${(x + w - 3.2).toFixed(1)} ${(y + h / 2).toFixed(1)} ${(x + w).toFixed(1)} ${(y + h - 3).toFixed(1)}" fill="none" stroke="#ffd97d" stroke-width="1.2" style="pointer-events:none;"/>`;
+      } else if (isStair) {
+        if (r.id.startsWith('stair_main')) {
+          // 中廊主梯：畫出南北雙分岔踏步線＋中線
+          for (let k = 1; k <= 5; k++) {
+            const ty = y + (h * k) / 6;
+            stairHatch += `<line x1="${(x + 1.5).toFixed(1)}" y1="${ty.toFixed(1)}" x2="${(x + w - 1.5).toFixed(1)}" y2="${ty.toFixed(1)}" stroke="rgba(160,250,210,0.55)" stroke-width="0.6" style="pointer-events:none;"/>`;
+          }
+          stairHatch += `<line x1="${(x + w / 2).toFixed(1)}" y1="${(y + 1).toFixed(1)}" x2="${(x + w / 2).toFixed(1)}" y2="${(y + h - 1).toFixed(1)}" stroke="rgba(160,250,210,0.7)" stroke-width="0.7" style="pointer-events:none;"/>`;
+        } else {
+          // 東／西端點梯：沿東西向畫出雙跑階梯豎線與中央分隔線
+          for (let k = 1; k <= 5; k++) {
+            const tx = x + (w * k) / 6;
+            stairHatch += `<line x1="${tx.toFixed(1)}" y1="${(y + 1).toFixed(1)}" x2="${tx.toFixed(1)}" y2="${(y + h - 1).toFixed(1)}" stroke="rgba(160,250,210,0.55)" stroke-width="0.6" style="pointer-events:none;"/>`;
+          }
+          stairHatch += `<line x1="${(x + 1).toFixed(1)}" y1="${(y + h / 2).toFixed(1)}" x2="${(x + w - 1).toFixed(1)}" y2="${(y + h / 2).toFixed(1)}" stroke="rgba(160,250,210,0.75)" stroke-width="0.7" style="pointer-events:none;"/>`;
+        }
+      }
 
       html += `
         <g class="bp-room" data-room="${r.id}" style="cursor:pointer;">
           <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"
-            fill="${fillCol}" stroke="${strokeCol}" stroke-width="1.15" rx="1.5"/>
-          <text x="${(x + w / 2).toFixed(1)}" y="${(y + h / 2 + 2.8).toFixed(1)}"
-            fill="#eef8ff" font-size="7" text-anchor="middle" font-weight="${isHighlight ? 'bold' : 'normal'}"
+            fill="${fillCol}" stroke="${strokeCol}" stroke-width="1.15"${dashAttr} rx="1.5"/>
+          ${stairHatch}
+          <text x="${(x + w / 2).toFixed(1)}" y="${(y + h / 2 + 2.5).toFixed(1)}"
+            fill="${isStair ? '#d7ffec' : (isVoid ? '#9fd4ff' : '#eef8ff')}" font-size="${(isStair || isSkywalk || r.id === 'av3_corridor') ? '5.8' : '7'}" text-anchor="middle" font-weight="${(isHighlight || isStair) ? 'bold' : 'normal'}"
             style="pointer-events:none; text-shadow: 0 1px 2px #051c36;">${r.name}</text>
         </g>
       `;

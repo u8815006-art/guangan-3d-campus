@@ -219,9 +219,12 @@ window.CampusApp.buildCampusGrounds = function (scene, tex) {
   addBox(gateGroup, 0.14, 0.08, 2.35, 22.3, 1.65, 3.2, mats.gateGreen, false, false);
   addBox(gateGroup, 0.14, 0.08, 2.35, 22.3, 0.28, 3.2, mats.gateGreen, false, false);
 
-  // 校門兩側白磁磚圍牆＋門前綠籬花台（南段精準銜接南側圍牆 Z = +22.5）
+  // 校門兩側白磁磚圍牆＋頂部水泥壓頂＋門前綠籬花台（南段接南圍牆 Z=+22.5；北段一路連續延伸至東北後門南柱 Z=-66.5）
   addBox(gateGroup, 0.35, 1.9, 13.0, 22.3, 0.95, 16.0, mats.whiteWallTile);
-  addBox(gateGroup, 0.35, 1.9, 32, 22.3, 0.95, -25.5, mats.whiteWallTile);
+  addBox(gateGroup, 0.42, 0.12, 13.1, 22.3, 1.96, 16.0, mats.creamConcrete, false, true);
+  // 東側北段連續校園圍牆（Z ∈ [-66.5, -9.5]，長 57.0m，完整包覆在獨輪車練習牆 X=20.0 外側後方直通後門！）
+  addBox(gateGroup, 0.35, 1.9, 57.0, 22.3, 0.95, -38.0, mats.whiteWallTile);
+  addBox(gateGroup, 0.42, 0.12, 57.0, 22.3, 1.96, -38.0, mats.creamConcrete, false, true);
   addBox(gateGroup, 0.85, 0.75, 14, 23.0, 0.38, -16.5, mats.hedge);
 
   // ---------------------------------------------------------------------------
@@ -533,9 +536,25 @@ window.CampusApp.buildCampusGrounds = function (scene, tex) {
   // ★「幼兒園廚房」小招牌（掛於屋簷下方正中央，從水泥路與百米跑道起點清晰可見！）
   addBox(kitchenGroup, 3.4, 0.66, 0.1, 0, 2.74, -3.12, mats.kitchenSign, false, false);
 
-  // 東北側門（籃球場東側臨廣志街 8 巷）
+  // 東北後門（籃球場東側臨廣志街 8 巷，含洗石子柱帽、淡綠半開伸縮鐵門與後門北柱至東北角收口圍牆）
   addBox(root, 1.2, 2.4, 1.2, 22.3, 1.2, -66.5, mats.pebble);
+  addBox(root, 1.4, 0.2, 1.4, 22.3, 2.5, -66.5, mats.pebble);
   addBox(root, 1.2, 2.4, 1.2, 22.3, 1.2, -71.5, mats.pebble);
+  addBox(root, 1.4, 0.2, 1.4, 22.3, 2.5, -71.5, mats.pebble);
+  // 東北後門淡綠伸縮鐵門（兩側半開，中央保留 1.2m 通道）
+  for (let z = -70.7; z <= -69.6; z += 0.35) {
+    addBox(root, 0.1, 1.7, 0.08, 22.3, 0.88, z, mats.gateGreen, false, false);
+  }
+  addBox(root, 0.12, 0.08, 1.25, 22.3, 1.62, -70.18, mats.gateGreen, false, false);
+  addBox(root, 0.12, 0.08, 1.25, 22.3, 0.26, -70.18, mats.gateGreen, false, false);
+  for (let z = -68.4; z <= -67.3; z += 0.35) {
+    addBox(root, 0.1, 1.7, 0.08, 22.3, 0.88, z, mats.gateGreen, false, false);
+  }
+  addBox(root, 0.12, 0.08, 1.25, 22.3, 1.62, -67.82, mats.gateGreen, false, false);
+  addBox(root, 0.12, 0.08, 1.25, 22.3, 0.26, -67.82, mats.gateGreen, false, false);
+  // 後門北柱（Z=-71.5）至東北轉角北圍牆（Z=-75.5）收口圍牆＋壓頂
+  addBox(root, 0.35, 1.9, 4.15, 22.3, 0.95, -73.575, mats.whiteWallTile);
+  addBox(root, 0.42, 0.12, 4.2, 22.3, 1.96, -73.58, mats.creamConcrete, false, true);
 
   // ★ 紅白條紋棚司令台（位於操場西側百米直道外側 X = -67.5, Z = -37.5，面向 +X 校舍）
   const stageGroup = new THREE.Group();
@@ -596,9 +615,9 @@ window.CampusApp.buildCampusGrounds = function (scene, tex) {
   // ---------------------------------------------------------------------------
   // 6. 彩繪圍牆與★ 屏東萬丹風情：高聳檳榔樹林 & 茂密校園大樹
   // ---------------------------------------------------------------------------
-  // 西側彩繪圍牆（司令台後方 X = -72.5，一路延伸至西南角 Z = +22.5）、北側圍牆（Z = -75.5）與南側完整圍牆（Z = +22.5）
+  // 西側彩繪圍牆（司令台後方 X = -72.5，一路延伸至西南角 Z = +22.5）、北側圍牆（Z = -75.5，東緣精準收齊 X = 22.48）與南側完整圍牆（Z = +22.5）
   addBox(root, 0.35, 2.2, 98.5, -72.5, 1.1, -26.75, mats.paintedWall);
-  addBox(root, 96, 2.2, 0.35, -24.5, 1.1, -75.5, mats.paintedWall);
+  addBox(root, 95.15, 2.2, 0.35, -25.1, 1.1, -75.5, mats.paintedWall);
   // ★ 南側校園完整白磁磚圍牆（Z = +22.5，從校門南段 X = +22.3 一路連通至西側圍牆 X = -72.5，清楚隔開南側紅豆田）
   addBox(root, 95.15, 2.0, 0.35, -25.1, 1.0, 22.5, mats.whiteWallTile);
   addBox(root, 95.3, 0.12, 0.44, -25.1, 2.06, 22.5, mats.creamConcrete, false, true);

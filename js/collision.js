@@ -23,8 +23,8 @@ window.CampusApp.createCollisionSystem = function (buildingRoot, groundsRoot) {
     maxZ: 21.8
   };
 
-  // 各樓層基準高程（用於精準辨識樓板與樓梯出入口平台）
-  const FLOOR_LEVELS = [0.0, 0.45, 4.05, 7.65, 11.25];
+  // 各樓層與半層樓梯平台基準高程（用於精準辨識樓板與樓梯出入口平台，絕不卡腳卡頭）
+  const FLOOR_LEVELS = [0.0, 0.45, 2.25, 4.05, 5.85, 7.65, 11.25];
 
   function isNearFloorLevel(y) {
     for (let i = 0; i < FLOOR_LEVELS.length; i++) {

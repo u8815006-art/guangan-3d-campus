@@ -78,7 +78,7 @@
   const state = {
     mode: 'walk', // 'walk' | 'model'
     floor: 1,
-    stairFlight: null, // null | '1to2' | '2to3'
+    footY: 0, // 玩家當前精準腳底高程（支援三座樓梯 1F ↔ 1.5F ↔ 2F ↔ 2.5F ↔ 3F 無延遲連續追蹤）
     collisionEnabled: true, // 預設開啟實體碰撞防穿牆
     cutaway: 'all', // 'all' | '3' | '2' | '1'
     timeOfDay: 'noon',
@@ -127,55 +127,168 @@
     return inFrontWing || inNorthWing || inMainWing || inWestWing;
   }
 
-  // 計算漫遊模式的目標地面高度（支援中央主樓梯 1F ↔ 2F ↔ 3F 連續順暢上下樓！）
-  function computeGroundY(x, z, curFloor) {
-    // 中央主樓梯區間（對齊 building.js：1F→2F X∈[-7.25,-4.15]、2F→3F X∈[-7.35,-4.35]、Z∈[-1.5,+1.5]）
-    if (x >= -7.45 && x <= -4.10 && z >= -1.55 && z <= 1.55) {
-      if (!state.stairFlight) {
-        if (curFloor === 1) {
-          state.stairFlight = '1to2';
-        } else if (curFloor === 3) {
-          state.stairFlight = '2to3';
-        } else if (curFloor === 2) {
-          // 2F 由西側梯口進梯往下走回 1F；由東側走廊進梯往上走到 3F
-          state.stairFlight = x < -5.8 ? '1to2' : '2to3';
+  // ---------------------------------------------------------------------------
+  // 三座實景樓梯連續步行曲面表（嚴格對齊 building.js 座標：中走廊 T 字＋蝴蝶梯、東側 U 形梯、西側 U 形梯）
+  // ---------------------------------------------------------------------------
+  const Y1 = FLOOR_Y[1]; // 0.45
+  const Y2 = FLOOR_Y[2]; // 4.05
+  const Y3 = FLOOR_Y[3]; // 7.65
+  const HALF_H = 1.80;
+
+  function clamp01(v) {
+    return v < 0 ? 0 : (v > 1 ? 1 : v);
+  }
+
+  const STAIR_SURFACES = [
+    // 1. 中走廊主樓梯：1F → 2F（T 字單進雙出對稱主梯；第 1 跑起點 -3.70 對齊 2F 空中走廊下方淨空）
+    {
+      minX: -6.45, maxX: -3.65, minZ: -1.55, maxZ: 1.55,
+      yAt: (x) => Y1 + clamp01((-3.70 - x) / 2.70) * HALF_H
+    },
+    {
+      minX: -8.45, maxX: -6.38, minZ: -1.55, maxZ: 1.55,
+      yAt: () => Y1 + HALF_H
+    },
+    {
+      minX: -8.45, maxX: -6.93, minZ: -4.25, maxZ: -1.48,
+      yAt: (_x, z) => Y1 + HALF_H + clamp01((-1.50 - z) / 2.70) * HALF_H
+    },
+    {
+      minX: -8.45, maxX: -6.93, minZ: 1.48, maxZ: 4.25,
+      yAt: (_x, z) => Y1 + HALF_H + clamp01((z - 1.50) / 2.70) * HALF_H
+    },
+
+    // 2. 中走廊主樓梯：2F → 3F（蝴蝶形／X 形雙進雙出對稱折返梯）
+    {
+      minX: -6.93, maxX: -5.52, minZ: -4.25, maxZ: -1.28,
+      yAt: (_x, z) => Y2 + clamp01((z - (-4.20)) / 2.90) * HALF_H
+    },
+    {
+      minX: -6.93, maxX: -5.52, minZ: 1.28, maxZ: 4.25,
+      yAt: (_x, z) => Y2 + clamp01((4.20 - z) / 2.90) * HALF_H
+    },
+    {
+      minX: -8.45, maxX: -5.52, minZ: -1.35, maxZ: 1.35,
+      yAt: () => Y2 + HALF_H
+    },
+    {
+      minX: -8.45, maxX: -6.93, minZ: -4.25, maxZ: -1.28,
+      yAt: (_x, z) => Y2 + HALF_H + clamp01((-1.30 - z) / 2.90) * HALF_H
+    },
+    {
+      minX: -8.45, maxX: -6.93, minZ: 1.28, maxZ: 4.25,
+      yAt: (_x, z) => Y2 + HALF_H + clamp01((z - 1.30) / 2.90) * HALF_H
+    },
+
+    // 3. 東側／北翼端點樓梯（A 棟北端：1F→2F 與 2F→3F 順時針 U 形折返）
+    ...[Y1, Y2].flatMap((baseY) => [
+      {
+        minX: -3.55, maxX: 0.35, minZ: -35.35, maxZ: -33.60,
+        yAt: (x) => baseY + clamp01((x - (-3.50)) / 3.80) * HALF_H
+      },
+      {
+        minX: 0.25, maxX: 3.05, minZ: -35.35, maxZ: -31.85,
+        yAt: () => baseY + HALF_H
+      },
+      {
+        minX: -3.55, maxX: 0.35, minZ: -33.60, maxZ: -31.85,
+        yAt: (x) => baseY + HALF_H + clamp01((0.30 - x) / 3.80) * HALF_H
+      }
+    ]),
+
+    // 4. 西側端點樓梯（B 棟西端：180° 旋轉對稱順時針 U 形折返，1F→2F 與 2F→3F）
+    ...[Y1, Y2].flatMap((baseY) => [
+      {
+        minX: -51.95, maxX: -48.05, minZ: 7.00, maxZ: 8.75,
+        yAt: (x) => baseY + clamp01((-48.10 - x) / 3.80) * HALF_H
+      },
+      {
+        minX: -54.65, maxX: -51.85, minZ: 5.25, maxZ: 8.75,
+        yAt: () => baseY + HALF_H
+      },
+      {
+        minX: -51.95, maxX: -48.05, minZ: 5.25, maxZ: 7.00,
+        yAt: (x) => baseY + HALF_H + clamp01((x - (-51.90)) / 3.80) * HALF_H
+      }
+    ])
+  ];
+
+  // 判斷某樓層在 (x, z) 處是否存在實體平樓板（完整保留 2F 空中走廊 X∈[-5.58,-3.20] 與 3F 視聽室寬廊 X∈[-5.58,-3.30]，排除挑空與梯井開口）
+  function hasFlatFloorAt(x, z, floorNum) {
+    if (floorNum === 1) return true;
+    if (floorNum === 2) {
+      // 2F 主梯井開口（X∈[-8.40, -5.58), Z∈(-4.18, +4.18)）
+      if (x >= -8.40 && x < -5.58 && z > -4.18 && z < 4.18) return false;
+      // 2F 中廊挑空 OPEN（X > -3.20 且 X <= 4.45, Z∈[-6.25, +6.25]，已拆除舊偽過道；空中走廊 X∈[-5.58,-3.20] 為實體樓板！）
+      if (x > -3.20 && x <= 4.45 && z >= -6.25 && z <= 6.25) return false;
+      // 2F 東／西端點梯井開口
+      if (x > -3.48 && x <= 3.00 && z >= -35.35 && z <= -31.85) return false;
+      if (x >= -54.60 && x < -48.12 && z >= 5.25 && z <= 8.75) return false;
+      return true;
+    }
+    if (floorNum === 3) {
+      // 3F 中央主梯井開口（X∈[-8.40, -5.58), Z∈(-4.18, +4.18)；視聽室走廊 X∈[-5.58,-3.30] 與室內皆為實體樓板！）
+      if (x >= -8.40 && x < -5.58 && z > -4.18 && z < 4.18) return false;
+      if (x > -3.48 && x <= 3.00 && z >= -35.35 && z <= -31.85) return false;
+      if (x >= -54.60 && x < -48.12 && z >= 5.25 && z <= 8.75) return false;
+      return true;
+    }
+    return true;
+  }
+
+  // 計算漫遊模式的目標地面高度（支援全校三座樓梯自由往返 1F ↔ 2F ↔ 3F！）
+  function computeGroundY(x, z, curFootY) {
+    const inside = isInsideBuildingFootprint(x, z);
+    let bestY = null;
+    let bestDiff = Infinity;
+
+    // 1. 優先比對三座樓梯之斜坡踏步與半層平台
+    for (let i = 0; i < STAIR_SURFACES.length; i++) {
+      const s = STAIR_SURFACES[i];
+      if (x >= s.minX && x <= s.maxX && z >= s.minZ && z <= s.maxZ) {
+        const sy = s.yAt(x, z);
+        const diff = Math.abs(sy - curFootY);
+        if (diff <= 1.15 && diff < bestDiff) {
+          bestDiff = diff;
+          bestY = sy;
         }
       }
-      if (state.stairFlight === '1to2') {
-        const t = Math.max(0, Math.min(1, (-4.15 - x) / 3.10));
-        if (t > 0.92 && state.floor !== 2) {
-          state.floor = 2;
-          updateFloorButtonsUI();
-          blueprintApi.setFloor(2);
-        } else if (t < 0.08 && state.floor !== 1) {
-          state.floor = 1;
-          updateFloorButtonsUI();
-          blueprintApi.setFloor(1);
-        }
-        return FLOOR_Y[1] + t * 3.6;
-      }
-      if (state.stairFlight === '2to3') {
-        const t = Math.max(0, Math.min(1, (-4.35 - x) / 3.00));
-        if (t > 0.92 && state.floor !== 3) {
-          state.floor = 3;
-          updateFloorButtonsUI();
-          blueprintApi.setFloor(3);
-        } else if (t < 0.08 && state.floor !== 2) {
-          state.floor = 2;
-          updateFloorButtonsUI();
-          blueprintApi.setFloor(2);
-        }
-        return FLOOR_Y[2] + t * 3.6;
-      }
-    } else {
-      state.stairFlight = null;
     }
 
-    if (curFloor === 1) {
-      return isInsideBuildingFootprint(x, z) ? FLOOR_Y[1] : 0;
+    // 2. 比對各樓層實體平樓板（自動避開挑空與梯井開口）
+    const floorCandidates = [
+      { f: 1, y: inside ? Y1 : 0 },
+      { f: 2, y: Y2 },
+      { f: 3, y: Y3 }
+    ];
+    for (let i = 0; i < floorCandidates.length; i++) {
+      const fc = floorCandidates[i];
+      if (!hasFlatFloorAt(x, z, fc.f)) continue;
+      if (fc.f === 1 && bestY !== null && bestY > Y1 + 0.002) continue;
+      const diff = Math.abs(fc.y - curFootY);
+      if (diff <= 1.15 && diff + 0.03 < bestDiff) {
+        bestDiff = diff + 0.03;
+        bestY = fc.y;
+      }
     }
-    // 2F 或 3F：維持該樓層高程（防穿牆模式下女兒牆與護欄會安全阻擋防止掉樓）
-    return FLOOR_Y[curFloor] || 0;
+
+    const finalY = bestY !== null
+      ? bestY
+      : (state.floor === 1 ? (inside ? Y1 : 0) : (FLOOR_Y[state.floor] || 0));
+
+    // 3. 依即時腳底高程自動同步目前樓層（1F / 2F / 3F）與右下角藍晒平面圖
+    let detectedFloor = state.floor;
+    if (finalY <= Y1 + 0.45) detectedFloor = 1;
+    else if (finalY >= Y2 - 0.45 && finalY <= Y2 + 0.45) detectedFloor = 2;
+    else if (finalY >= Y3 - 0.45) detectedFloor = 3;
+
+    if (detectedFloor !== state.floor) {
+      state.floor = detectedFloor;
+      updateFloorButtonsUI();
+      blueprintApi.setFloor(detectedFloor);
+    }
+
+    return finalY;
   }
 
   // 6. 平滑傳送函式（點擊藍晒平面圖或快捷地標時觸發）
@@ -189,7 +302,6 @@
       setMode('walk', false);
     }
     state.floor = finalFloor;
-    state.stairFlight = null;
     if (typeof clearTapWalk === 'function') clearTapWalk();
     if (typeof isCompactScreen === 'function' && isCompactScreen() && typeof closeCompactOverlays === 'function') {
       closeCompactOverlays();
@@ -198,6 +310,7 @@
     blueprintApi.setFloor(finalFloor);
 
     const groundY = isOutdoor ? 0 : FLOOR_Y[finalFloor];
+    state.footY = groundY;
     let finalX = x;
     let finalZ = z;
     if (collisionSystem && state.collisionEnabled) {
@@ -322,15 +435,14 @@
 
   function selectFloor(f) {
     state.floor = f;
-    state.stairFlight = null;
     updateFloorButtonsUI();
     blueprintApi.setFloor(f);
     // 切換平面圖 SVG 後立即同步玩家指標，避免 1:100 模型模式下指標回到左上角原點
     blueprintApi.updatePlayer(state.pos.x, state.pos.z, state.yaw);
     if (state.mode === 'walk') {
-      // 若目前在戶外卻切 2F/3F，自動帶到該層中廊走廊
-      if (f > 1 && !isInsideBuildingFootprint(state.pos.x, state.pos.z)) {
-        teleportTo({ x: -3.0, z: -5.2, floor: f, yaw: Math.PI / 2, label: `${f} 樓走廊` });
+      // 若目前在戶外或該樓層為挑空／梯井開口區，自動帶到該層空中走廊／視聽室走廊
+      if (f > 1 && (!isInsideBuildingFootprint(state.pos.x, state.pos.z) || !hasFlatFloorAt(state.pos.x, state.pos.z, f))) {
+        teleportTo({ x: -4.45, z: -5.2, floor: f, yaw: -Math.PI / 2, label: `${f} 樓走廊` });
       } else {
         const nextFootY = isInsideBuildingFootprint(state.pos.x, state.pos.z) ? FLOOR_Y[f] : 0;
         if (collisionSystem && state.collisionEnabled) {
@@ -338,6 +450,7 @@
           state.pos.x = safe.x;
           state.pos.z = safe.z;
         }
+        state.footY = nextFootY;
         state.pos.y = nextFootY + EYE_H;
         showToast(`已切換至 ${f} 樓`);
       }
@@ -764,8 +877,7 @@
           const rawNextX = state.pos.x + (vx / len) * stepSpeed * dt;
           const rawNextZ = state.pos.z + (vz / len) * stepSpeed * dt;
           if (state.collisionEnabled && collisionSystem) {
-            const footY = state.pos.y - EYE_H;
-            const resolved = collisionSystem.resolveMove(state.pos.x, state.pos.z, rawNextX, rawNextZ, footY);
+            const resolved = collisionSystem.resolveMove(state.pos.x, state.pos.z, rawNextX, rawNextZ, state.footY);
             state.pos.x = resolved.x;
             state.pos.z = resolved.z;
           } else {
@@ -785,8 +897,7 @@
             const rawNextZ = state.pos.z + (dz / dist) * step;
             const prevX = state.pos.x, prevZ = state.pos.z;
             if (state.collisionEnabled && collisionSystem) {
-              const footY = state.pos.y - EYE_H;
-              const resolved = collisionSystem.resolveMove(state.pos.x, state.pos.z, rawNextX, rawNextZ, footY);
+              const resolved = collisionSystem.resolveMove(state.pos.x, state.pos.z, rawNextX, rawNextZ, state.footY);
               state.pos.x = resolved.x;
               state.pos.z = resolved.z;
               // 若被牆完全擋住無法前進則停止自動行走
@@ -802,8 +913,9 @@
           }
         }
 
-        const targetY = computeGroundY(state.pos.x, state.pos.z, state.floor) + EYE_H;
-        state.pos.y += (targetY - state.pos.y) * Math.min(1, dt * 10);
+        state.footY = computeGroundY(state.pos.x, state.pos.z, state.footY);
+        const targetY = state.footY + EYE_H;
+        state.pos.y += (targetY - state.pos.y) * Math.min(1, dt * 18);
       }
 
       camera.position.copy(state.pos);
@@ -832,6 +944,7 @@
     getState: () => ({
       mode: state.mode,
       floor: state.floor,
+      footY: Number(state.footY.toFixed(2)),
       collisionEnabled: state.collisionEnabled,
       colliderCount: collisionSystem ? collisionSystem.getColliderCount() : 0,
       cutaway: state.cutaway,
