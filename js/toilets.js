@@ -1,12 +1,17 @@
 /**
  * 廣安國小 3D 虛擬校園 — 1～3 樓全校 6 座廁所生成器（A 棟北端 1F~3F ＋ B 棟西端 1F~3F）
- * 包含：真正挖空的寬敞入口門洞、立體門框、半開入口門、男女與無障礙標示牌、
- *       止滑地磚、洗手台與鏡子、4 間完整廁所隔間（隔板＋門框＋獨立隔間門＋門鎖＋馬桶）與小便斗區
+ * 嚴格對照現場實景照片（修正用媒材\20261211_104915.jpg、20261211_104933.jpg）重構：
+ * - 走廊外立面：米黃二丁掛上磚＋灰白洗石子水平腰帶＋淺粉白下磚＋紅磚防撞角柱
+ * - 走廊入口右側外牆：經典淺粉白直條磁磚長方形洗手槽（附黃色防撞護條、雙水龍頭、洗手圖示與大鏡子）
+ * - 入口無阻擋開門洞＋灰白洗石子門檻＋暖陶粉方形防滑地磚中央走道＋輕鋼架白色天花板
+ * - 室內左側（靠建築外牆與高窗）：入口米黃色工具間門＋墊高地台＋4 座白色小便斗與米黃色弧形隔板
+ * - 室內右側（靠樓梯隔牆）：4 間完整米黃色塑鋼廁所隔間（黑色頂部固定橫桿＋獨立門板＋門鎖＋白色馬桶）
+ * - 盡頭端：無障礙友善空間（白色壁掛洗手盆＋鏡子＋大片透光鋁框高窗＋不鏽鋼安全扶手與無障礙馬桶）
+ * - 所有門框、門扇、標示牌與墊高地台均標記 userData.noCollide = true，確保進出順暢絕不卡門！
  */
 window.CampusApp = window.CampusApp || {};
 
 (function () {
-  // 快取共享材質與貼圖（6 座廁所共用，保持流暢幀率）
   let sharedCache = null;
 
   function makeCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
@@ -24,114 +29,155 @@ window.CampusApp = window.CampusApp || {};
     return tex;
   }
 
-  // 繪製上方大型「男廁 / 女廁 / 無障礙廁所」標示牌貼圖
-  function makeRestroomHeaderMat(floorNum) {
-    const tex = makeCanvasTex(768, 192, (ctx, w, h) => {
-      // 深海藍外框與清爽白底
-      ctx.fillStyle = '#183b5c';
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#f6f9fc';
-      ctx.fillRect(10, 10, w - 20, h - 20);
+  // 1. 實景走廊三段外牆貼圖（米黃二丁掛上段＋灰白洗石子腰帶＋淺粉白二丁掛下段）
+  function makeExteriorWallMat(repeatX) {
+    const tex = makeCanvasTex(256, 512, (ctx, w, h) => {
+      // 上段（0 ~ 58%）：暖米黃二丁掛磁磚
+      const yellowEnd = Math.floor(h * 0.58);
+      ctx.fillStyle = '#7a6c56';
+      ctx.fillRect(0, 0, w, yellowEnd);
+      const yRows = 22;
+      const yCols = 4;
+      const yRh = yellowEnd / yRows;
+      const yCw = w / yCols;
+      const yPalette = ['#d8c088', '#cfb57c', '#dec792', '#c9ae74'];
+      for (let r = 0; r < yRows; r++) {
+        const off = (r % 2) * (yCw * 0.5);
+        for (let c = -1; c <= yCols; c++) {
+          ctx.fillStyle = yPalette[(r * 5 + c * 7 + 16) % yPalette.length];
+          ctx.fillRect(c * yCw + off + 2, r * yRh + 1.5, yCw - 3.5, yRh - 2.6);
+        }
+      }
 
-      // 左側：藍色男廁區
+      // 中段腰帶（58% ~ 66%）：灰白洗石子橫帶
+      const beltEnd = Math.floor(h * 0.66);
+      ctx.fillStyle = '#9aa0a2';
+      ctx.fillRect(0, yellowEnd, w, beltEnd - yellowEnd);
+      const pebbles = ['#787d7f', '#b8bec0', '#696e70', '#cfd4d6'];
+      for (let i = 0; i < 600; i++) {
+        ctx.fillStyle = pebbles[i % pebbles.length];
+        ctx.fillRect((i * 37) % w, yellowEnd + ((i * 53) % (beltEnd - yellowEnd)), 2.5, 2.5);
+      }
+
+      // 下段（66% ~ 100%）：淺粉白二丁掛磁磚
+      ctx.fillStyle = '#9e8e8e';
+      ctx.fillRect(0, beltEnd, w, h - beltEnd);
+      const pRows = 13;
+      const pCols = 4;
+      const pRh = (h - beltEnd) / pRows;
+      const pCw = w / pCols;
+      const pPalette = ['#e5d3d3', '#dec8c8', '#ebdada', '#d8c2c2'];
+      for (let r = 0; r < pRows; r++) {
+        const off = (r % 2) * (pCw * 0.5);
+        for (let c = -1; c <= pCols; c++) {
+          ctx.fillStyle = pPalette[(r * 3 + c * 11 + 12) % pPalette.length];
+          ctx.fillRect(c * pCw + off + 2, beltEnd + r * pRh + 1.5, pCw - 3.5, pRh - 2.6);
+        }
+      }
+    }, repeatX, 1);
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72 });
+  }
+
+  // 2. 走廊入口上方大型「男廁｜樓層洗手間｜女廁」標示牌
+  function makeRestroomHeaderMat(floorNum) {
+    const tex = makeCanvasTex(768, 176, (ctx, w, h) => {
+      ctx.fillStyle = '#4a3520';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#f9f5ec';
+      ctx.fillRect(8, 8, w - 16, h - 16);
+
+      // 左側藍色男廁
       ctx.fillStyle = '#1f78c8';
-      ctx.fillRect(18, 18, 224, h - 36);
-      // 男生圖示
+      ctx.fillRect(16, 16, 220, h - 32);
       ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(72, 60, 17, 0, Math.PI * 2); ctx.fill();
-      ctx.fillRect(54, 82, 36, 46);
-      ctx.fillRect(57, 128, 12, 30);
-      ctx.fillRect(75, 128, 12, 30);
-      ctx.font = 'bold 42px "Microsoft JhengHei", sans-serif';
+      ctx.beginPath(); ctx.arc(68, 56, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(51, 76, 34, 42);
+      ctx.fillRect(54, 118, 11, 28);
+      ctx.fillRect(71, 118, 11, 28);
+      ctx.font = 'bold 40px "Microsoft JhengHei", sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText('男廁', 112, 96);
+      ctx.fillText('男廁', 108, 90);
 
-      // 中央：樓層與無障礙標示
-      ctx.fillStyle = '#165fa8';
-      ctx.fillRect(256, 18, 256, h - 36);
-      ctx.fillStyle = '#ffd97d';
+      // 中央暖金底＋樓層與無障礙
+      ctx.fillStyle = '#d4aa4c';
+      ctx.fillRect(248, 16, 272, h - 32);
+      ctx.fillStyle = '#24180c';
       ctx.font = 'bold 34px "Microsoft JhengHei", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(`${floorNum}F 洗手間`, 384, 62);
-      // 白色輪椅圖示 + 無障礙文字
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(312, 134, 15, 0.3, Math.PI * 1.85); ctx.stroke();
+      ctx.fillStyle = '#165fa8';
+      ctx.fillRect(272, 96, 224, 46);
       ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(316, 102, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillRect(313, 111, 6, 18);
-      ctx.fillRect(313, 124, 18, 6);
-      ctx.fillRect(327, 124, 6, 18);
-      ctx.font = 'bold 26px "Microsoft JhengHei", sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('無障礙廁所', 346, 128);
+      ctx.font = 'bold 24px "Microsoft JhengHei", sans-serif';
+      ctx.fillText('♿ 無障礙廁所', 384, 120);
 
-      // 右側：粉紅女廁區
-      ctx.fillStyle = '#e05780';
-      ctx.fillRect(526, 18, 224, h - 36);
-      // 女生圖示
+      // 右側粉紅女廁
+      ctx.fillStyle = '#dc577f';
+      ctx.fillRect(532, 16, 220, h - 32);
       ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(580, 60, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(584, 56, 16, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(580, 80);
-      ctx.lineTo(556, 134);
-      ctx.lineTo(604, 134);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillRect(568, 134, 9, 24);
-      ctx.fillRect(583, 134, 9, 24);
-      ctx.font = 'bold 42px "Microsoft JhengHei", sans-serif';
+      ctx.moveTo(584, 74); ctx.lineTo(562, 124); ctx.lineTo(606, 124);
+      ctx.closePath(); ctx.fill();
+      ctx.fillRect(573, 124, 9, 22);
+      ctx.fillRect(587, 124, 9, 22);
+      ctx.font = 'bold 40px "Microsoft JhengHei", sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText('女廁', 620, 96);
+      ctx.fillText('女廁', 622, 90);
     }, 1, 1);
     return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45 });
   }
 
-  // 繪製走廊突出式雙面「洗手間」指引牌貼圖
+  // 3. 實景走廊突出懸掛小木牌（對照 20261211_104915.jpg 暖黃棕框「男女 洗手間 Restroom」）
   function makeBladeSignMat() {
-    const tex = makeCanvasTex(320, 160, (ctx, w, h) => {
-      ctx.fillStyle = '#1b4770';
+    const tex = makeCanvasTex(320, 144, (ctx, w, h) => {
+      ctx.fillStyle = '#4e3b28';
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.fillStyle = '#d7b25a';
+      ctx.fillRect(10, 10, w - 20, h - 20);
+      ctx.strokeStyle = '#6c5132';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(14, 14, w - 28, h - 28);
 
-      // 藍粉雙圓標記
-      ctx.fillStyle = '#2986d6';
-      ctx.beginPath(); ctx.arc(62, 62, 28, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#e8628b';
-      ctx.beginPath(); ctx.arc(258, 62, 28, 0, Math.PI * 2); ctx.fill();
+      // 左側男女簡影
+      ctx.fillStyle = '#23180c';
+      ctx.beginPath(); ctx.arc(52, 46, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(42, 60, 20, 32);
+      ctx.fillRect(44, 92, 6, 20);
+      ctx.fillRect(54, 92, 6, 20);
+      ctx.beginPath(); ctx.arc(92, 46, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(92, 58); ctx.lineTo(78, 96); ctx.lineTo(106, 96);
+      ctx.closePath(); ctx.fill();
+      ctx.fillRect(86, 96, 5, 16);
+      ctx.fillRect(94, 96, 5, 16);
 
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 28px "Microsoft JhengHei", sans-serif';
-      ctx.textAlign = 'center';
+      ctx.fillStyle = '#1e140a';
+      ctx.font = 'bold 46px "Microsoft JhengHei", sans-serif';
+      ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText('男', 62, 63);
-      ctx.fillText('女', 258, 63);
-      ctx.font = 'bold 34px "Microsoft JhengHei", sans-serif';
-      ctx.fillText('洗手間', 160, 64);
-
-      ctx.fillStyle = '#ffd97d';
+      ctx.fillText('洗手間', 124, 62);
       ctx.font = 'bold 22px Arial, sans-serif';
-      ctx.fillText('RESTROOM ♿', 160, 122);
+      ctx.fillText('Restroom', 142, 106);
     }, 1, 1);
-    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4 });
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45 });
   }
 
-  // 繪製隔間小標示牌（無障礙 / 編號）
-  function makeStallPlaqueMat(label, bgColor) {
-    const tex = makeCanvasTex(160, 120, (ctx, w, h) => {
+  function makeSmallBadgeMat(title, sub, bgColor) {
+    const tex = makeCanvasTex(160, 160, (ctx, w, h) => {
       ctx.fillStyle = bgColor;
       ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 6;
-      ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.strokeRect(8, 8, w - 16, h - 16);
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 36px "Microsoft JhengHei", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(label, w / 2, h / 2 + 2);
+      ctx.font = 'bold 54px "Microsoft JhengHei", sans-serif';
+      ctx.fillText(title, w / 2, 64);
+      ctx.font = 'bold 24px "Microsoft JhengHei", sans-serif';
+      ctx.fillText(sub, w / 2, 122);
     }, 1, 1);
     return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4 });
   }
@@ -139,30 +185,37 @@ window.CampusApp = window.CampusApp || {};
   function getSharedAssets() {
     if (sharedCache) return sharedCache;
 
-    // 1. 止滑小方格地磚貼圖
+    // 1. 實景暖陶粉方形防滑地磚（對照 20261211_104933.jpg）
     const floorTex = makeCanvasTex(256, 256, (ctx, w, h) => {
-      ctx.fillStyle = '#cfd8dc';
+      ctx.fillStyle = '#9e847e';
       ctx.fillRect(0, 0, w, h);
-      const cells = 8;
+      const cells = 6;
       const step = w / cells;
-      const shades = ['#e3ecef', '#dce6ea', '#e8f0f2', '#d7e2e7'];
+      const shades = ['#d2a79e', '#cca097', '#d7ada4', '#c79b92'];
       for (let r = 0; r < cells; r++) {
         for (let c = 0; c < cells; c++) {
           ctx.fillStyle = shades[(r * 3 + c * 5) % shades.length];
           ctx.fillRect(c * step + 2, r * step + 2, step - 4, step - 4);
-          // 微細止滑點
-          ctx.fillStyle = 'rgba(110,130,140,0.18)';
-          ctx.fillRect(c * step + 8, r * step + 8, 3, 3);
-          ctx.fillRect(c * step + 18, r * step + 18, 3, 3);
         }
       }
-    }, 5, 2.5);
+    }, 6, 3);
 
-    // 2. 室內牆面磁磚腰帶貼圖（清爽淺水藍＋腰線）
-    const wallTileTex = makeCanvasTex(256, 256, (ctx, w, h) => {
-      ctx.fillStyle = '#eef5f7';
+    // 2. 入口洗石子門檻貼圖
+    const pebbleTex = makeCanvasTex(128, 128, (ctx, w, h) => {
+      ctx.fillStyle = '#9a9d9e';
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#c4d6de';
+      const cols = ['#75797a', '#b6baba', '#636768', '#cfd2d2'];
+      for (let i = 0; i < 500; i++) {
+        ctx.fillStyle = cols[i % cols.length];
+        ctx.fillRect((i * 29) % w, (i * 59) % h, 2.5, 2.5);
+      }
+    }, 2, 1);
+
+    // 3. 室內淡米白方形壁磚貼圖（對照 20261211_104933.jpg 室內白米色亮面磁磚牆）
+    const innerTileTex = makeCanvasTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#e8e2d8';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#c9c0b3';
       ctx.lineWidth = 2;
       for (let y = 0; y <= h; y += 32) {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
@@ -170,66 +223,107 @@ window.CampusApp = window.CampusApp || {};
       for (let x = 0; x <= w; x += 64) {
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
       }
-      // 頂部淺藍飾條
-      ctx.fillStyle = '#7bb4d1';
-      ctx.fillRect(0, 0, w, 20);
-      ctx.fillStyle = '#b4d8e8';
-      ctx.fillRect(0, 20, w, 10);
-    }, 4, 1);
+      // 柔和腰線磚
+      ctx.fillStyle = '#d3c4b4';
+      ctx.fillRect(0, 120, w, 16);
+    }, 4, 2);
 
-    // 3. 霧面通風氣窗貼圖
-    const frostedTex = makeCanvasTex(256, 128, (ctx, w, h) => {
+    // 4. 走廊洗手槽淺粉白直條磁磚貼圖（對照 20261211_104915.jpg）
+    const troughTex = makeCanvasTex(256, 128, (ctx, w, h) => {
+      ctx.fillStyle = '#998989';
+      ctx.fillRect(0, 0, w, h);
+      const cols = 14;
+      const cw = w / cols;
+      for (let c = 0; c < cols; c++) {
+        ctx.fillStyle = c % 2 === 0 ? '#e6d7d7' : '#dfd0d0';
+        ctx.fillRect(c * cw + 2, 4, cw - 3.5, h - 8);
+      }
+    }, 1, 1);
+
+    // 5. 輕鋼架白色天花板方格貼圖
+    const ceilingTex = makeCanvasTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#f2f0ea';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#cfd3d6';
+      ctx.lineWidth = 3;
+      for (let i = 0; i <= w; i += 64) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+      }
+    }, 5, 2.5);
+
+    // 6. 大片銀白鋁框高窗（對照 20261211_104933.jpg 盡頭與側邊大片透光鋁窗）
+    const highWinTex = makeCanvasTex(256, 128, (ctx, w, h) => {
       const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, '#d8edf8');
-      g.addColorStop(1, '#a9cfe3');
+      g.addColorStop(0, '#dff1fb');
+      g.addColorStop(0.65, '#c6e4f4');
+      g.addColorStop(1, '#a8cee3');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#dfe5ea';
-      ctx.lineWidth = 8;
-      ctx.strokeRect(4, 4, w - 8, h - 8);
-      ctx.lineWidth = 3;
-      for (let y = 26; y < h - 10; y += 22) {
-        ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(w - 8, y); ctx.stroke();
-      }
+      ctx.strokeStyle = '#d9dfe4';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, w - 10, h - 10);
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(w / 2, 5); ctx.lineTo(w / 2, h - 5);
+      ctx.moveTo(5, h / 2); ctx.lineTo(w - 5, h / 2);
+      ctx.stroke();
     }, 2, 1);
 
-    // 4. 鏡面貼圖（銀藍高反光感＋斜光帶）
-    const mirrorTex = makeCanvasTex(256, 128, (ctx, w, h) => {
-      const g = ctx.createLinearGradient(0, 0, w, h);
-      g.addColorStop(0, '#cfe5f2');
-      g.addColorStop(0.45, '#e8f4fa');
-      g.addColorStop(0.55, '#b8d4e6');
-      g.addColorStop(1, '#d9ecf6');
+    // 7. 實景走廊與室內鏡面貼圖（清新反光帶）
+    const mirrorTex = makeCanvasTex(256, 160, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#c8e4f5');
+      g.addColorStop(0.58, '#e3f1f8');
+      g.addColorStop(0.76, '#b8d3b2');
+      g.addColorStop(1, '#c98878');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.fillStyle = 'rgba(255,255,255,0.42)';
       ctx.beginPath();
-      ctx.moveTo(35, 0); ctx.lineTo(75, 0); ctx.lineTo(25, h); ctx.lineTo(0, h);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(150, 0); ctx.lineTo(174, 0); ctx.lineTo(124, h); ctx.lineTo(100, h);
+      ctx.moveTo(30, 0); ctx.lineTo(78, 0); ctx.lineTo(24, h); ctx.lineTo(0, h);
       ctx.fill();
     }, 1, 1);
 
+    // 8. 藍色洗手宣導小海報
+    const handwashTex = makeCanvasTex(160, 80, (ctx, w, h) => {
+      ctx.fillStyle = '#2b95d6';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 18px "Microsoft JhengHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('濕搓沖捧擦', w / 2, 26);
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = '#eaf6ff';
+        ctx.fillRect(10 + i * 29, 38, 24, 30);
+      }
+    }, 1, 1);
+
     sharedCache = {
-      floorMat: new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.72 }),
-      wallTileMat: new THREE.MeshStandardMaterial({ map: wallTileTex, roughness: 0.45 }),
-      frostedGlass: new THREE.MeshStandardMaterial({ map: frostedTex, roughness: 0.25 }),
-      mirrorGlass: new THREE.MeshStandardMaterial({ map: mirrorTex, roughness: 0.12, metalness: 0.65 }),
-      ceramicWhite: new THREE.MeshStandardMaterial({ color: 0xf9fbfc, roughness: 0.22, metalness: 0.05 }),
-      ceramicInner: new THREE.MeshStandardMaterial({ color: 0xdce4e8, roughness: 0.35 }),
-      counterTop: new THREE.MeshStandardMaterial({ color: 0xe6dfd3, roughness: 0.45 }),
-      chrome: new THREE.MeshStandardMaterial({ color: 0xd0d7de, roughness: 0.22, metalness: 0.85 }),
-      partitionPanel: new THREE.MeshStandardMaterial({ color: 0xdbe9ee, roughness: 0.52 }),
-      stallDoorBlue: new THREE.MeshStandardMaterial({ color: 0x9ec6da, roughness: 0.5 }),
-      stallDoorWarm: new THREE.MeshStandardMaterial({ color: 0xe8d9be, roughness: 0.55 }),
-      doorFrameWood: new THREE.MeshStandardMaterial({ color: 0x5c3c24, roughness: 0.65 }),
-      entryDoorWood: new THREE.MeshStandardMaterial({ color: 0x8a5f3b, roughness: 0.62 }),
-      doorGlass: new THREE.MeshStandardMaterial({ color: 0xcbe5f2, roughness: 0.2, transparent: true, opacity: 0.78 }),
-      soapBlue: new THREE.MeshStandardMaterial({ color: 0x3b96d4, roughness: 0.35 }),
-      soapPink: new THREE.MeshStandardMaterial({ color: 0xe87394, roughness: 0.35 }),
+      extWallWide: makeExteriorWallMat(1.2),
+      extWallNarrow: makeExteriorWallMat(0.75),
+      floorMat: new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.78 }),
+      pebbleMat: new THREE.MeshStandardMaterial({ map: pebbleTex, roughness: 0.85 }),
+      innerTileMat: new THREE.MeshStandardMaterial({ map: innerTileTex, roughness: 0.45 }),
+      troughMat: new THREE.MeshStandardMaterial({ map: troughTex, roughness: 0.65 }),
+      ceilingMat: new THREE.MeshStandardMaterial({ map: ceilingTex, roughness: 0.88 }),
+      highWinMat: new THREE.MeshStandardMaterial({ map: highWinTex, roughness: 0.22 }),
+      mirrorGlass: new THREE.MeshStandardMaterial({ map: mirrorTex, roughness: 0.12, metalness: 0.6 }),
+      handwashSign: new THREE.MeshStandardMaterial({ map: handwashTex, roughness: 0.4 }),
+      // 實景標誌配色：米黃／鵝黃色塑鋼隔間門板＋黑色頂桿
+      stallYellow: new THREE.MeshStandardMaterial({ color: 0xe3cf8d, roughness: 0.5 }),
+      stallYellowDoor: new THREE.MeshStandardMaterial({ color: 0xdcc57e, roughness: 0.48 }),
+      urinalDividerYellow: new THREE.MeshStandardMaterial({ color: 0xd8be72, roughness: 0.5 }),
+      blackRail: new THREE.MeshStandardMaterial({ color: 0x1c2024, roughness: 0.38, metalness: 0.55 }),
+      cornerGuardYellow: new THREE.MeshStandardMaterial({ color: 0xdab23a, roughness: 0.5 }),
+      ceramicWhite: new THREE.MeshStandardMaterial({ color: 0xfafbfc, roughness: 0.2, metalness: 0.05 }),
+      ceramicInner: new THREE.MeshStandardMaterial({ color: 0xd6dfe4, roughness: 0.35 }),
+      chrome: new THREE.MeshStandardMaterial({ color: 0xd3dae0, roughness: 0.2, metalness: 0.86 }),
+      blueBucket: new THREE.MeshStandardMaterial({ color: 0x2675c4, roughness: 0.5 }),
+      soapGreen: new THREE.MeshStandardMaterial({ color: 0x6ab344, roughness: 0.4 }),
       latchGreen: new THREE.MeshStandardMaterial({ color: 0x2ca85c, roughness: 0.4 }),
       latchRed: new THREE.MeshStandardMaterial({ color: 0xd9433b, roughness: 0.4 }),
+      redNotice: new THREE.MeshStandardMaterial({ color: 0xc22b2b, roughness: 0.5 }),
       ceilingLight: new THREE.MeshBasicMaterial({ color: 0xfffdf2 }),
       bladeSignMat: makeBladeSignMat(),
       headerMats: {
@@ -237,11 +331,11 @@ window.CampusApp = window.CampusApp || {};
         2: makeRestroomHeaderMat(2),
         3: makeRestroomHeaderMat(3)
       },
-      plaqueAccess: makeStallPlaqueMat('♿ 無障礙', '#1f78c8'),
-      plaque1: makeStallPlaqueMat('1 號間', '#3c85ad'),
-      plaque2: makeStallPlaqueMat('2 號間', '#d46b8c'),
-      plaque3: makeStallPlaqueMat('3 號間', '#d46b8c'),
-      plaqueUrinal: makeStallPlaqueMat('男小便斗', '#1f78c8')
+      badgeAccess: makeSmallBadgeMat('♿', '無障礙廁所', '#1b5fa8'),
+      badge1: makeSmallBadgeMat('1', '隔間', '#9c7d34'),
+      badge2: makeSmallBadgeMat('2', '隔間', '#9c7d34'),
+      badge3: makeSmallBadgeMat('3', '隔間', '#9c7d34'),
+      badge4: makeSmallBadgeMat('4', '隔間', '#9c7d34')
     };
     return sharedCache;
   }
@@ -255,112 +349,102 @@ window.CampusApp = window.CampusApp || {};
     return m;
   }
 
-  // 建立單一座「白色立體馬桶」＋衛生紙架
-  function buildToiletFixture(parent, x, z, assets, isAccessible) {
+  // 建立白色陶瓷馬桶（faceDirZ: -1 表示靠 +Z 牆面朝 -Z 走道；+1 表示靠 -Z 牆面朝 +Z）
+  function buildToiletFixture(parent, x, baseY, zWall, faceDirZ, assets, isAccessible) {
     const g = new THREE.Group();
-    g.position.set(x, 0, z); // z 靠背牆（局部 -Z），馬桶面朝 +Z 走道
+    g.position.set(x, baseY, zWall);
+    if (faceDirZ < 0) g.rotation.y = Math.PI; // 讓局部 +Z 朝向走道
 
-    // 底座
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.21, 0.28, 14), assets.ceramicWhite);
-    base.position.set(0, 0.14, 0.28);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.27, 14), assets.ceramicWhite);
+    base.position.set(0, 0.135, 0.26);
     g.add(base);
 
-    // 馬桶盆體
-    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.16, 16), assets.ceramicWhite);
-    bowl.position.set(0, 0.34, 0.32);
-    bowl.scale.set(0.92, 1, 1.18);
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.16, 0.15, 16), assets.ceramicWhite);
+    bowl.position.set(0, 0.33, 0.3);
+    bowl.scale.set(0.92, 1, 1.16);
     g.add(bowl);
 
-    // 內凹水面陰影
-    const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.02, 14), assets.ceramicInner);
-    inner.position.set(0, 0.425, 0.33);
-    inner.scale.set(0.9, 1, 1.15);
+    const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.02, 12), assets.ceramicInner);
+    inner.position.set(0, 0.41, 0.31);
+    inner.scale.set(0.9, 1, 1.14);
     g.add(inner);
 
-    // 白色坐墊圈與微掀馬桶蓋
-    const seat = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.032, 8, 16), assets.ceramicWhite);
+    const seat = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.03, 8, 14), assets.ceramicWhite);
     seat.rotation.x = Math.PI / 2;
     seat.scale.set(0.95, 1.15, 1);
-    seat.position.set(0, 0.435, 0.33);
+    seat.position.set(0, 0.42, 0.31);
     g.add(seat);
 
-    // 水箱（靠背牆）
-    addBox(g, 0.42, 0.46, 0.2, 0, 0.62, 0.11, assets.ceramicWhite, false, true);
-    addBox(g, 0.45, 0.04, 0.22, 0, 0.86, 0.11, assets.ceramicWhite, false, false);
-    // 鍍鉻沖水按壓鈕／把手
-    addBox(g, 0.09, 0.03, 0.04, 0.14, 0.89, 0.11, assets.chrome, false, false);
+    // 水箱與沖水鈕
+    addBox(g, 0.4, 0.44, 0.18, 0, 0.6, 0.1, assets.ceramicWhite, false, true);
+    addBox(g, 0.43, 0.04, 0.2, 0, 0.83, 0.1, assets.ceramicWhite, false, false);
+    addBox(g, 0.08, 0.03, 0.04, 0.13, 0.86, 0.1, assets.chrome, false, false);
 
-    // 捲筒衛生紙架（右側隔板）
-    addBox(g, 0.04, 0.14, 0.14, 0.58, 0.72, 0.42, assets.chrome, false, false);
-    const paper = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.11, 12), assets.ceramicWhite);
+    // 捲筒衛生紙架
+    addBox(g, 0.035, 0.13, 0.13, 0.48, 0.7, 0.38, assets.chrome, false, false);
+    const paper = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.1, 10), assets.ceramicWhite);
     paper.rotation.z = Math.PI / 2;
-    paper.position.set(0.54, 0.72, 0.42);
+    paper.position.set(0.44, 0.7, 0.38);
     g.add(paper);
 
-    // 無障礙廁所：補上不鏽鋼安全扶手
     if (isAccessible) {
-      addBox(g, 0.04, 0.04, 0.68, -0.36, 0.74, 0.36, assets.chrome, false, false);
-      addBox(g, 0.04, 0.42, 0.04, -0.36, 0.94, 0.04, assets.chrome, false, false);
-      addBox(g, 0.04, 0.04, 0.68, 0.38, 0.74, 0.36, assets.chrome, false, false);
+      addBox(g, 0.04, 0.04, 0.68, -0.36, 0.72, 0.35, assets.chrome, false, false);
+      addBox(g, 0.04, 0.42, 0.04, -0.36, 0.92, 0.04, assets.chrome, false, false);
+      addBox(g, 0.04, 0.04, 0.68, 0.36, 0.72, 0.35, assets.chrome, false, false);
     }
 
     parent.add(g);
   }
 
-  // 建立單一間完整廁所隔間（獨立門框＋微開或關閉的隔間門板＋金屬門鎖把手＋馬桶）
-  function buildStallUnit(parent, cx, zBack, stallW, stallD, openAngleRad, plaqueMat, assets, isAccessible) {
-    const zFront = zBack + stallD; // 面向走道（+Z）
-    const panelH = 1.84;
-    const panelBaseY = 0.14;
-    const pilasterW = 0.18;
-    const doorClearW = stallW - pilasterW * 2; // 約 1.14m，非常寬敞
+  // 建立右側單一米黃色廁所隔間（靠 +Z 樓梯牆，隔間門朝 -Z 走道；門板標記 noCollide 可自由走入）
+  function buildRightStall(parent, cx, curbY, zBack, stallW, stallD, openRad, badgeMat, assets) {
+    const zFront = zBack - stallD; // 面向中央走道（-Z）
+    const panelH = 1.82;
+    const legH = 0.14;
+    const pilasterW = 0.15;
+    const doorClearW = stallW - pilasterW * 2; // 約 1.00m
 
-    // 前側左右獨立門框立柱（附不鏽鋼腳座）
-    const leftX = cx - stallW / 2 + pilasterW / 2;
-    const rightX = cx + stallW / 2 - pilasterW / 2;
-    [leftX, rightX].forEach((px) => {
-      addBox(parent, pilasterW, panelH, 0.06, px, panelBaseY + panelH / 2, zFront, assets.partitionPanel, false, true);
-      addBox(parent, 0.05, panelBaseY, 0.05, px, panelBaseY / 2, zFront, assets.chrome, false, false);
+    // 前側左右門柱與黑色支撐腳座（門柱也標記 noCollide，避免進出隔間卡角）
+    const frameGroup = new THREE.Group();
+    frameGroup.userData.noCollide = true;
+    parent.add(frameGroup);
+    [cx - stallW / 2 + pilasterW / 2, cx + stallW / 2 - pilasterW / 2].forEach((px) => {
+      addBox(frameGroup, pilasterW, panelH, 0.05, px, curbY + legH + panelH / 2, zFront, assets.stallYellow, false, true);
+      addBox(frameGroup, 0.045, legH, 0.045, px, curbY + legH / 2, zFront, assets.blackRail, false, false);
     });
 
-    // 獨立隔間門板（鉸鏈設在左側門柱內緣，向內微開或關閉；標記 noCollide 讓玩家可自由走入隔間）
-    const hingeX = cx - doorClearW / 2;
+    // 獨立米黃色隔間門板（鉸鏈在 -X 側，向隔間內部 +Z 微開或關閉；標記 noCollide）
     const pivot = new THREE.Group();
     pivot.userData.noCollide = true;
-    pivot.position.set(hingeX, panelBaseY, zFront);
-    // +X 門片繞 Y 軸轉正角度會往 -Z（隔間內側）推開！
-    pivot.rotation.y = openAngleRad;
+    pivot.position.set(cx - doorClearW / 2, curbY + legH, zFront);
+    // +X 門片繞 Y 軸轉負角度往 +Z（隔間內側）推開
+    pivot.rotation.y = -openRad;
 
-    const leafW = doorClearW - 0.04;
-    const leafH = panelH - 0.06;
-    const doorMat = isAccessible ? assets.stallDoorBlue : assets.stallDoorWarm;
-    addBox(pivot, leafW, leafH, 0.045, leafW / 2 + 0.02, leafH / 2 + 0.02, 0, doorMat, false, true);
-
-    // 上下鍍鉻鉸鏈
-    addBox(pivot, 0.04, 0.09, 0.06, 0.02, 0.32, 0, assets.chrome, false, false);
-    addBox(pivot, 0.04, 0.09, 0.06, 0.02, leafH - 0.32, 0, assets.chrome, false, false);
-
-    // 金屬門鎖把手＋紅綠使用狀態指示圓片（內外雙面皆有）
-    const handleX = leafW - 0.1;
-    addBox(pivot, 0.07, 0.14, 0.08, handleX, 0.86, 0, assets.chrome, false, false);
-    addBox(pivot, 0.11, 0.03, 0.03, handleX - 0.03, 0.84, 0.055, assets.chrome, false, false);
-    addBox(pivot, 0.11, 0.03, 0.03, handleX - 0.03, 0.84, -0.055, assets.chrome, false, false);
-    const isClosed = Math.abs(openAngleRad) < 0.12;
-    addBox(pivot, 0.045, 0.045, 0.015, handleX, 0.91, 0.045, isClosed ? assets.latchRed : assets.latchGreen, false, false);
-
-    // 隔間門面編號／無障礙小牌
-    if (plaqueMat) {
-      addBox(pivot, 0.28, 0.2, 0.012, leafW / 2 + 0.02, 1.38, 0.028, plaqueMat, false, false);
+    const leafW = doorClearW - 0.03;
+    const leafH = panelH - 0.05;
+    addBox(pivot, leafW, leafH, 0.042, leafW / 2 + 0.015, leafH / 2 + 0.02, 0, assets.stallYellowDoor, false, true);
+    // 上中下 3 顆實景風格銀黑鉸鏈
+    [0.24, leafH * 0.5, leafH - 0.24].forEach((hy) => {
+      addBox(pivot, 0.045, 0.08, 0.055, 0.02, hy, 0, assets.blackRail, false, false);
+    });
+    // 金屬門鎖把手與紅綠指示鎖
+    const hx = leafW - 0.09;
+    addBox(pivot, 0.065, 0.13, 0.075, hx, 0.85, 0, assets.chrome, false, false);
+    addBox(pivot, 0.1, 0.026, 0.026, hx - 0.03, 0.83, -0.05, assets.chrome, false, false);
+    addBox(pivot, 0.1, 0.026, 0.026, hx - 0.03, 0.83, 0.05, assets.chrome, false, false);
+    const isClosed = Math.abs(openRad) < 0.1;
+    addBox(pivot, 0.04, 0.04, 0.015, hx, 0.9, -0.042, isClosed ? assets.latchRed : assets.latchGreen, false, false);
+    if (badgeMat) {
+      addBox(pivot, 0.2, 0.2, 0.01, leafW / 2 + 0.015, 1.38, -0.026, badgeMat, false, false);
     }
-
     parent.add(pivot);
 
-    // 隔間內的白色馬桶
-    buildToiletFixture(parent, cx, zBack + 0.04, assets, isAccessible);
+    // 隔間內的白色陶瓷馬桶（靠 +Z 牆面朝 -Z）
+    buildToiletFixture(parent, cx, curbY, zBack - 0.04, -1, assets, false);
   }
 
   /**
-   * 掛載主函式：建立完整廁所單元
+   * 掛載主函式：建立實景風格廁所單元
    * @param {THREE.Group} parent - 對應樓層群組 (floorGroups[1|2|3])
    * @param {Object} opts - { cx, baseY, cz, widthX, depthZ, dir ('N'|'W'), floor (1|2|3), height }
    * @param {Object} mats - 來自 building.js 的共用材質表
@@ -374,11 +458,11 @@ window.CampusApp = window.CampusApp || {};
     const dir = opts.dir || 'N';
     const wallT = 0.22;
 
-    // 統一局部座標系：
-    // - Local X ∈ [-widthX/2, +widthX/2]：-widthX/2 為走廊入口側、+widthX/2 為外牆
-    // - Local Z ∈ [-depthZ/2, +depthZ/2]：-depthZ/2 為建築端點外牆、+depthZ/2 為樓梯隔牆
-    // dir === 'N' (A棟北端) -> rotation.y = 0
-    // dir === 'W' (B棟西端) -> rotation.y = Math.PI
+    // 統一局部座標系（完全對齊 20261211_104915.jpg & 20261211_104933.jpg）：
+    // - Local X = -3.75 走廊入口（往 +X 走入廁所）
+    // - Local Z = -1.75 左側（外牆＋高窗＋工具間＋男廁小便斗區）
+    // - Local Z = +1.75 右側（靠樓梯牆＋走廊外牆洗手槽＋室內整排 4 間米黃色廁所隔間）
+    // - Local X = +3.75 盡頭（無障礙友善區＋壁掛洗手盆＋鏡子＋大片透光高窗）
     const group = new THREE.Group();
     group.name = `Toilet_${dir}_${floorNum}F`;
     group.position.set(opts.cx, opts.baseY, opts.cz);
@@ -387,189 +471,219 @@ window.CampusApp = window.CampusApp || {};
 
     const halfX = widthX / 2; // 3.75
     const halfZ = depthZ / 2; // 1.75
+    const curbH = 0.07;
 
     // -------------------------------------------------------------------------
-    // 1. 結構地板＋防滑止滑小格地磚＋照明燈具
+    // 1. 結構地板＋暖陶粉防滑地磚＋入口洗石子門檻＋兩側微墊高地台＋輕鋼架白色天花板
     // -------------------------------------------------------------------------
-    addBox(group, widthX, 0.16, depthZ, 0, -0.08, 0, mats.terrazzo(2, 1.5), false, true);
-    addBox(group, widthX - 0.18, 0.02, depthZ - 0.18, 0, 0.01, 0, assets.floorMat, false, true);
+    const floorGroup = new THREE.Group();
+    floorGroup.userData.noCollide = true;
+    group.add(floorGroup);
 
-    // 室內照明 LED 燈條（讓廁所內部明亮清晰）
-    addBox(group, 1.6, 0.05, 0.28, -1.3, H - 0.12, 0.15, assets.ceilingLight, false, false);
-    addBox(group, 1.6, 0.05, 0.28, 1.6, H - 0.12, 0.15, assets.ceilingLight, false, false);
+    addBox(floorGroup, widthX, 0.16, depthZ, 0, -0.08, 0, mats.terrazzo(2, 1.5), false, true);
+    // 室內暖陶粉方形防滑地磚
+    addBox(floorGroup, widthX - 0.2, 0.02, depthZ - 0.18, 0.05, 0.01, 0, assets.floorMat, false, true);
+    // 入口處灰白洗石子門檻地帶（對照實景入口）
+    addBox(floorGroup, 0.42, 0.024, 1.48, -halfX - 0.05, 0.012, -0.25, assets.pebbleMat, false, true);
+    // 左側小便斗區與右側隔間區微墊高磁磚地台（noCollide）
+    addBox(floorGroup, 3.65, curbH, 0.96, -0.15, curbH / 2 + 0.01, -halfZ + 0.62, assets.floorMat, false, true);
+    addBox(floorGroup, 5.25, curbH, 1.15, -0.15, curbH / 2 + 0.01, halfZ - 0.68, assets.floorMat, false, true);
+
+    // 輕鋼架白色天花板＋3 盞中央圓形吸頂燈
+    addBox(floorGroup, widthX - 0.1, 0.06, depthZ - 0.1, 0, H - 0.12, 0, assets.ceilingMat, false, false);
+    [-2.0, 0.2, 2.3].forEach((lx) => {
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.05, 14), assets.ceilingLight);
+      lamp.position.set(lx, H - 0.17, -0.05);
+      floorGroup.add(lamp);
+    });
 
     // -------------------------------------------------------------------------
-    // 2. 外牆與樓梯分隔牆（外側深紅二丁掛磚＋內側磁磚腰帶＋高位通風氣窗）
+    // 2. 外牆與樓梯隔牆（外側紅磚＋內側米白亮面磁磚＋大片鋁框高窗）
     // -------------------------------------------------------------------------
-    // (a) 遠端外牆（Local X = +halfX）：下段實牆＋上段通風霧面氣窗＋頂段實牆
+    // (a) 盡頭外牆（Local X = +halfX）：下段磚牆＋大片透光銀白鋁框高窗（對照 104933.jpg 盡頭窗）
     addBox(group, wallT, 1.95, depthZ, halfX, 0.975, 0, mats.redBrick(1.4, 0.8));
-    addBox(group, 0.12, 0.85, depthZ - 0.9, halfX, 2.38, 0, assets.frostedGlass, false, false);
-    addBox(group, wallT, 0.85, 0.45, halfX, 2.38, -halfZ + 0.225, mats.redBrick(0.3, 0.4));
-    addBox(group, wallT, 0.85, 0.45, halfX, 2.38, halfZ - 0.225, mats.redBrick(0.3, 0.4));
-    addBox(group, wallT, H - 2.8, depthZ, halfX, 2.8 + (H - 2.8) / 2, 0, mats.redBrick(1.4, 0.4));
-    // 內側磁磚貼面
-    addBox(group, 0.04, 1.75, depthZ - 0.24, halfX - 0.12, 0.875, 0, assets.wallTileMat, false, true);
+    addBox(group, 0.12, 1.0, depthZ - 0.7, halfX, 2.45, 0, assets.highWinMat, false, false);
+    addBox(group, wallT, 1.0, 0.35, halfX, 2.45, -halfZ + 0.175, mats.redBrick(0.25, 0.45));
+    addBox(group, wallT, 1.0, 0.35, halfX, 2.45, halfZ - 0.175, mats.redBrick(0.25, 0.45));
+    addBox(group, wallT, H - 2.95, depthZ, halfX, 2.95 + (H - 2.95) / 2, 0, mats.redBrick(1.4, 0.3));
+    addBox(group, 0.04, 1.92, depthZ - 0.22, halfX - 0.12, 0.96, 0, assets.innerTileMat, false, true);
 
-    // (b) 端點外牆（Local Z = -halfZ）：下段實牆＋高氣窗＋頂段實牆
-    addBox(group, widthX, 2.05, wallT, 0, 1.025, -halfZ, mats.redBrick(2.8, 0.85));
-    addBox(group, widthX - 1.4, 0.75, 0.12, 0, 2.425, -halfZ, assets.frostedGlass, false, false);
-    addBox(group, 0.7, 0.75, wallT, -halfX + 0.35, 2.425, -halfZ, mats.redBrick(0.4, 0.4));
-    addBox(group, 0.7, 0.75, wallT, halfX - 0.35, 2.425, -halfZ, mats.redBrick(0.4, 0.4));
-    addBox(group, widthX, H - 2.8, wallT, 0, 2.8 + (H - 2.8) / 2, -halfZ, mats.redBrick(2.8, 0.4));
-    // 內側磁磚貼面
-    addBox(group, widthX - 0.24, 1.85, 0.04, 0, 0.925, -halfZ + 0.12, assets.wallTileMat, false, true);
+    // (b) 左側外牆（Local Z = -halfZ）：下段磚牆＋連續長條鋁框高窗（對照 104933.jpg 左上整排亮窗）
+    addBox(group, widthX, 2.0, wallT, 0, 1.0, -halfZ, mats.redBrick(2.8, 0.82));
+    addBox(group, widthX - 1.0, 0.95, 0.12, 0, 2.475, -halfZ, assets.highWinMat, false, false);
+    addBox(group, 0.5, 0.95, wallT, -halfX + 0.25, 2.475, -halfZ, mats.redBrick(0.3, 0.45));
+    addBox(group, 0.5, 0.95, wallT, halfX - 0.25, 2.475, -halfZ, mats.redBrick(0.3, 0.45));
+    addBox(group, widthX, H - 2.95, wallT, 0, 2.95 + (H - 2.95) / 2, -halfZ, mats.redBrick(2.8, 0.3));
+    addBox(group, widthX - 0.22, 1.96, 0.04, 0, 0.98, -halfZ + 0.12, assets.innerTileMat, false, true);
 
-    // (c) 樓梯分隔實牆（Local Z = +halfZ）
+    // (c) 右側樓梯分隔實牆（Local Z = +halfZ）
     addBox(group, widthX, H, 0.2, 0, H / 2, halfZ, mats.creamWall);
-    addBox(group, widthX - 0.24, 1.85, 0.04, 0, 0.925, halfZ - 0.11, assets.wallTileMat, false, true);
+    addBox(group, widthX - 0.22, 2.1, 0.04, 0, 1.05, halfZ - 0.11, assets.innerTileMat, false, true);
 
     // -------------------------------------------------------------------------
-    // 3. ★ 走廊側入口牆（Local X = -halfX）：真正挖空寬敞門洞＋立體門框＋半開入口門＋男女無障礙標示牌
+    // 3. ★ 走廊立面入口牆（Local X = -halfX）：完全對照 20261211_104915.jpg！
+    //    三段磁磚牆（米黃上磚＋洗石子腰帶＋粉白下磚）＋寬敞開放門洞（無阻擋門扇）
+    //    ＋右側外牆「粉白磁磚長方形洗手槽＋雙水龍頭＋大鏡子」＋紅磚防撞柱與懸掛洗手間牌！
     // -------------------------------------------------------------------------
-    const entryMinZ = -0.95;
-    const entryMaxZ = 0.90;
-    const entryW = entryMaxZ - entryMinZ; // 1.85m 寬敞出入口
-    const entryCenterZ = (entryMinZ + entryMaxZ) / 2; // -0.025
-    const entryH = 2.30;
+    const entryMinZ = -0.98;
+    const entryMaxZ = 0.46; // 1.44m 寬敞直通開門洞，正對中央粉紅地磚走道！
+    const entryW = entryMaxZ - entryMinZ;
+    const entryCenterZ = (entryMinZ + entryMaxZ) / 2; // -0.26
+    const entryH = 2.68;
 
-    // 左側實牆段 (Z: -halfZ .. entryMinZ)
-    const leftPierW = entryMinZ - (-halfZ); // 0.80m
-    addBox(group, wallT, H, leftPierW, -halfX, H / 2, -halfZ + leftPierW / 2, mats.creamWall);
-    // 右側實牆段 (Z: entryMaxZ .. +halfZ)
-    const rightPierW = halfZ - entryMaxZ; // 0.85m
-    addBox(group, wallT, H, rightPierW, -halfX, H / 2, entryMaxZ + rightPierW / 2, mats.creamWall);
-    // 入口門洞上方門楣牆 (Y: entryH .. H)
+    // 左側窄牆柱（Z: -1.75 .. -0.98）
+    const leftPierW = entryMinZ - (-halfZ); // 0.77m
+    addBox(group, wallT, H, leftPierW, -halfX, H / 2, -halfZ + leftPierW / 2, assets.extWallNarrow);
+    // 右側洗手槽牆面（Z: +0.46 .. +1.75）
+    const rightPierW = halfZ - entryMaxZ; // 1.29m
+    const rightPierCenterZ = entryMaxZ + rightPierW / 2; // +1.105
+    addBox(group, wallT, H, rightPierW, -halfX, H / 2, rightPierCenterZ, assets.extWallWide);
+    // 入口門洞上方門楣牆（Y: 2.68 .. 3.60）
     const headerH = H - entryH;
     addBox(group, wallT, headerH, entryW, -halfX, entryH + headerH / 2, entryCenterZ, mats.creamWall);
 
-    // 立體深木色門框（左右門柱＋上楣，略微突出牆面呈現立體層次）
-    addBox(group, wallT + 0.05, entryH, 0.07, -halfX, entryH / 2, entryMinZ + 0.035, assets.doorFrameWood);
-    addBox(group, wallT + 0.05, entryH, 0.07, -halfX, entryH / 2, entryMaxZ - 0.035, assets.doorFrameWood);
-    addBox(group, wallT + 0.05, 0.08, entryW, -halfX, entryH - 0.04, entryCenterZ, assets.doorFrameWood);
+    // 入口兩側紅磚結構柱＋黃色安全防撞護角條（對照 20261211_104915.jpg）
+    addBox(group, 0.32, H, 0.34, -halfX - 0.04, H / 2, halfZ - 0.12, mats.columnRed);
+    addBox(group, 0.06, 1.25, 0.06, -halfX - 0.21, 0.95, halfZ - 0.28, assets.cornerGuardYellow, false, false);
 
-    // 半開入口木門扇（鉸鏈位於靠樓梯側 entryMaxZ - 0.07，向室內 +X 推開約 55 度；標記 noCollide 確保順暢進出）
-    const entryPivot = new THREE.Group();
-    entryPivot.userData.noCollide = true;
-    entryPivot.position.set(-halfX + 0.05, 0, entryMaxZ - 0.07);
-    // 門扇沿 -Z 延伸，繞 Y 軸轉負角 (-55°) 會往 +X（室內）推開
-    entryPivot.rotation.y = -0.96;
-    const eLeafW = 0.92;
-    const eLeafH = entryH - 0.09;
-    // 門扇實木下段＋兩側邊框＋上楣＋霧面觀景長窗
-    addBox(entryPivot, 0.055, 1.05, eLeafW, 0, 0.525, -eLeafW / 2, assets.entryDoorWood);
-    addBox(entryPivot, 0.055, eLeafH - 1.05, 0.16, 0, 1.05 + (eLeafH - 1.05) / 2, -0.08, assets.entryDoorWood);
-    addBox(entryPivot, 0.055, eLeafH - 1.05, 0.16, 0, 1.05 + (eLeafH - 1.05) / 2, -eLeafW + 0.08, assets.entryDoorWood);
-    addBox(entryPivot, 0.055, 0.24, eLeafW - 0.32, 0, eLeafH - 0.12, -eLeafW / 2, assets.entryDoorWood);
-    addBox(entryPivot, 0.025, eLeafH - 1.29, eLeafW - 0.32, 0, 1.05 + (eLeafH - 1.29) / 2, -eLeafW / 2, assets.doorGlass, false, false);
-    // 不鏽鋼推拉手把
-    addBox(entryPivot, 0.11, 0.28, 0.035, 0, 1.05, -eLeafW + 0.11, assets.chrome, false, false);
-    group.add(entryPivot);
-
-    // 入口上方「男廁｜樓層無障礙｜女廁」大型藍粉標示牌（面向走廊 -X）
-    const headSign = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.52, 2.05), assets.headerMats[floorNum] || assets.headerMats[1]);
-    headSign.position.set(-halfX - 0.14, entryH + 0.42, entryCenterZ);
-    group.add(headSign);
-
-    // 走廊垂直突出雙面懸掛指引牌（從走廊遠方一眼看見洗手間！）
-    addBox(group, 0.14, 0.05, 0.05, -halfX - 0.18, 2.72, entryMaxZ + 0.25, assets.chrome, false, false);
-    addBox(group, 0.62, 0.34, 0.045, -halfX - 0.50, 2.66, entryMaxZ + 0.25, assets.bladeSignMat, false, false);
-
-    // -------------------------------------------------------------------------
-    // 4. ★ 洗手台檯面＋3 組白色洗手盆＋鍍鉻水龍頭＋牆面大鏡子（靠樓梯側牆 Local Z = +1.36）
-    // -------------------------------------------------------------------------
-    const sinkWallZ = halfZ - 0.14; // +1.61
-    const counterLen = 3.05;
-    const counterDepth = 0.52;
-    const counterCenterX = -1.35; // X ∈ [-2.875, +0.175]
-    const counterZ = sinkWallZ - counterDepth / 2; // +1.35
-
-    // 檯面主體與前裙板、底部不鏽鋼支撐架
-    addBox(group, counterLen, 0.07, counterDepth, counterCenterX, 0.78, counterZ, assets.counterTop, false, true);
-    addBox(group, counterLen, 0.16, 0.05, counterCenterX, 0.70, counterZ - counterDepth / 2 + 0.025, assets.counterTop, false, true);
-    [-2.75, -1.35, 0.05].forEach((bx) => {
-      addBox(group, 0.05, 0.74, 0.05, bx, 0.37, counterZ - counterDepth / 2 + 0.06, assets.chrome, false, false);
+    // ★ 走廊外牆「淺粉白直條磁磚長方形洗手槽＋雙水龍頭＋洗手圖示＋大鏡子」（對照 104915/104933）
+    const extSinkZ = 1.02;
+    const extSinkX = -halfX - 0.30;
+    // 磁磚洗手槽主體與凹槽內壁＋兩端黃色防撞護條
+    addBox(group, 0.42, 0.30, 1.02, extSinkX, 0.64, extSinkZ, assets.troughMat, false, true);
+    addBox(group, 0.28, 0.06, 0.86, extSinkX, 0.77, extSinkZ, assets.ceramicInner, false, false);
+    addBox(group, 0.06, 0.32, 0.06, extSinkX - 0.19, 0.64, extSinkZ - 0.49, assets.cornerGuardYellow, false, false);
+    addBox(group, 0.06, 0.32, 0.06, extSinkX - 0.19, 0.64, extSinkZ + 0.49, assets.cornerGuardYellow, false, false);
+    // 下方排水管與實景藍色水桶點綴
+    const extPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.48, 8), assets.chrome);
+    extPipe.position.set(extSinkX + 0.08, 0.28, extSinkZ + 0.32);
+    group.add(extPipe);
+    const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.30, 12), assets.blueBucket);
+    bucket.position.set(extSinkX - 0.02, 0.15, extSinkZ - 0.05);
+    bucket.userData.noCollide = true;
+    group.add(bucket);
+    // 兩支壁掛鍍鉻水龍頭＋洗手乳瓶＋藍色「濕搓沖捧擦」海報
+    [extSinkZ - 0.26, extSinkZ + 0.24].forEach((fz) => {
+      addBox(group, 0.14, 0.035, 0.035, -halfX - 0.16, 0.98, fz, assets.chrome, false, false);
+      addBox(group, 0.03, 0.05, 0.03, -halfX - 0.22, 0.95, fz, assets.chrome, false, false);
     });
+    addBox(group, 0.07, 0.14, 0.07, extSinkX + 0.04, 0.86, extSinkZ + 0.38, assets.soapGreen, false, false);
+    addBox(group, 0.015, 0.16, 0.32, -halfX - 0.12, 1.12, extSinkZ - 0.14, assets.handwashSign, false, false);
+    // 外牆大矩形鏡子（位於灰白洗石子腰帶上方）
+    addBox(group, 0.03, 0.78, 0.98, -halfX - 0.125, 1.72, extSinkZ, assets.mirrorGlass, false, false);
 
-    // 3 組白色洗手盆＋水龍頭＋洗手乳給皂器
-    [-2.35, -1.35, -0.35].forEach((sx, idx) => {
-      // 白色檯面陶瓷盆外緣與內盆
-      addBox(group, 0.54, 0.06, 0.4, sx, 0.83, counterZ, assets.ceramicWhite, false, true);
-      addBox(group, 0.44, 0.025, 0.3, sx, 0.852, counterZ, assets.ceramicInner, false, false);
-      // 排水孔與底下 S 彎管
-      const drain = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.02, 10), assets.chrome);
-      drain.position.set(sx, 0.858, counterZ);
-      group.add(drain);
-      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.55, 8), assets.chrome);
-      pipe.position.set(sx, 0.48, counterZ + 0.05);
-      group.add(pipe);
-      // 鍍鉻水龍頭（立柱＋彎嘴＋撥桿）
-      addBox(group, 0.04, 0.16, 0.04, sx, 0.91, counterZ + 0.18, assets.chrome, false, false);
-      addBox(group, 0.032, 0.032, 0.13, sx, 0.97, counterZ + 0.12, assets.chrome, false, false);
-      addBox(group, 0.07, 0.02, 0.025, sx + 0.03, 0.93, counterZ + 0.18, assets.chrome, false, false);
-      // 彩色洗手乳瓶
-      addBox(group, 0.06, 0.14, 0.06, sx + 0.24, 0.89, counterZ + 0.16, idx === 1 ? assets.soapPink : assets.soapBlue, false, false);
+    // 標示牌群組（全數標記 noCollide）
+    const signGroup = new THREE.Group();
+    signGroup.userData.noCollide = true;
+    group.add(signGroup);
+    // 入口上方大型「男廁｜樓層洗手間 ♿｜女廁」看板
+    addBox(signGroup, 0.05, 0.44, 1.78, -halfX - 0.14, entryH + 0.32, entryCenterZ, assets.headerMats[floorNum] || assets.headerMats[1], false, false);
+    // 紅磚柱上實景風格「暖黃棕框雙面洗手間懸掛牌」＋藍色無障礙標誌
+    addBox(signGroup, 0.56, 0.26, 0.045, -halfX - 0.42, 2.52, halfZ - 0.18, assets.bladeSignMat, false, false);
+    addBox(signGroup, 0.02, 0.26, 0.22, -halfX - 0.21, 2.04, halfZ - 0.12, assets.badgeAccess, false, false);
+
+    // -------------------------------------------------------------------------
+    // 4. ★ 室內左側（Local Z = -1.75 靠外牆側）：實景工具間＋4 座白色小便斗與米黃色弧形隔板！
+    // -------------------------------------------------------------------------
+    // (a) 入口最左手邊：米黃色清潔工具間門（對照 20261211_104915/104933 左側門板＋黑色頂桿）
+    const utilGroup = new THREE.Group();
+    utilGroup.userData.noCollide = true;
+    group.add(utilGroup);
+    addBox(utilGroup, 1.18, 1.82, 0.05, -2.92, 0.14 + 0.91, -0.78, assets.stallYellowDoor, false, true);
+    addBox(utilGroup, 1.24, 0.045, 0.05, -2.92, 1.98, -0.78, assets.blackRail, false, false);
+    [-3.46, -2.38].forEach((ux) => {
+      addBox(utilGroup, 0.045, 0.14, 0.045, ux, 0.07, -0.78, assets.blackRail, false, false);
     });
+    // 入口左內側米白磁磚短牆柱＋紅色標語牌（與實景一致）
+    addBox(group, 0.34, H, 0.18, -2.18, H / 2, -0.88, assets.innerTileMat, false, true);
+    addBox(utilGroup, 0.02, 0.28, 0.2, -2.36, 1.38, -0.88, assets.redNotice, false, false);
 
-    // 牆面大型鋁框鏡子
-    addBox(group, counterLen + 0.06, 0.96, 0.04, counterCenterX, 1.54, sinkWallZ - 0.02, assets.chrome, false, false);
-    addBox(group, counterLen - 0.04, 0.88, 0.02, counterCenterX, 1.54, sinkWallZ - 0.045, assets.mirrorGlass, false, false);
-
-    // -------------------------------------------------------------------------
-    // 5. ★ 4 間完整廁所隔間（靠端點外牆 Local Z = -1.61 往走道延伸 1.26m）
-    //    每間皆含：側隔板＋獨立門框＋獨立隔間門板＋金屬門鎖把手＋白色馬桶！
-    // -------------------------------------------------------------------------
-    const stallStartX = -2.75;
-    const stallW = 1.50;
-    const stallD = 1.26;
-    const stallBackZ = -halfZ + 0.14; // -1.61
-    const stallFrontZ = stallBackZ + stallD; // -0.35（與洗手台 Z=+1.09 間保留 1.44m 寬敞走道！）
-
-    // 5 片側隔板（隔出 4 間獨立空間）＋上方金屬連通固定橫桿
-    for (let i = 0; i <= 4; i++) {
-      const divX = stallStartX + i * stallW;
-      addBox(group, 0.06, 1.84, stallD, divX, 0.14 + 0.92, stallBackZ + stallD / 2, assets.partitionPanel, false, true);
-      addBox(group, 0.05, 0.14, 0.05, divX, 0.07, stallFrontZ - 0.06, assets.chrome, false, false);
-    }
-    addBox(group, stallW * 4 + 0.06, 0.05, 0.07, stallStartX + stallW * 2, 2.0, stallFrontZ, assets.chrome, false, false);
-
-    // 依序建立 4 間完整隔間（第 1、3 間微開方便漫遊一眼看到馬桶；第 2、4 間關閉呈現真實感）
-    const stallConfigs = [
-      { openRad: 0.56, plaque: assets.plaqueAccess, accessible: true },
-      { openRad: 0.04, plaque: assets.plaque1, accessible: false },
-      { openRad: 0.48, plaque: assets.plaque2, accessible: false },
-      { openRad: 0.03, plaque: assets.plaque3, accessible: false }
-    ];
-    stallConfigs.forEach((cfg, idx) => {
-      const scx = stallStartX + (idx + 0.5) * stallW;
-      buildStallUnit(group, scx, stallBackZ, stallW, stallD, cfg.openRad, cfg.plaque, assets, cfg.accessible);
-    });
-
-    // -------------------------------------------------------------------------
-    // 6. ★ 男廁小便斗區（靠樓梯牆遠端 Local X ∈ [+0.95, +3.35], Local Z = +1.46）
-    // -------------------------------------------------------------------------
-    // 與洗手台間的遮蔽隔板
-    addBox(group, 0.06, 1.65, 0.68, 0.58, 0.25 + 0.825, sinkWallZ - 0.34, assets.partitionPanel, false, true);
-    addBox(group, 0.42, 0.28, 0.02, 2.15, 1.82, sinkWallZ - 0.03, assets.plaqueUrinal, false, false);
-
-    // 3 座壁掛式白色陶瓷小便斗＋隔板＋沖水閥
-    [1.22, 2.08, 2.94].forEach((ux, idx) => {
-      // 小便斗背板與弧形斗盆
-      addBox(group, 0.34, 0.58, 0.12, ux, 0.86, sinkWallZ - 0.08, assets.ceramicWhite, false, true);
-      const uBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.11, 0.26, 12), assets.ceramicWhite);
-      uBowl.position.set(ux, 0.72, sinkWallZ - 0.18);
+    // (b) 4 座白色陶瓷壁掛小便斗＋米黃色弧形隔板（Local X ∈ [-1.85, +1.55]）
+    const leftWallZ = -halfZ + 0.14; // -1.61
+    [-1.42, -0.52, 0.38, 1.26].forEach((ux, idx) => {
+      // 白色壁掛小便斗背板與弧形斗盆
+      addBox(group, 0.32, 0.56, 0.11, ux, curbH + 0.82, leftWallZ + 0.07, assets.ceramicWhite, false, true);
+      const uBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.105, 0.25, 12), assets.ceramicWhite);
+      uBowl.position.set(ux, curbH + 0.68, leftWallZ + 0.17);
       group.add(uBowl);
-      const uInner = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.04, 10), assets.ceramicInner);
-      uInner.position.set(ux, 0.84, sinkWallZ - 0.17);
+      const uInner = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.085, 0.04, 10), assets.ceramicInner);
+      uInner.position.set(ux, curbH + 0.80, leftWallZ + 0.16);
       group.add(uInner);
       // 鍍鉻進水管與按壓沖水閥
-      addBox(group, 0.03, 0.24, 0.03, ux, 1.24, sinkWallZ - 0.08, assets.chrome, false, false);
-      addBox(group, 0.07, 0.07, 0.06, ux, 1.32, sinkWallZ - 0.1, assets.chrome, false, false);
+      addBox(group, 0.028, 0.24, 0.028, ux, curbH + 1.2, leftWallZ + 0.08, assets.chrome, false, false);
+      addBox(group, 0.065, 0.065, 0.055, ux, curbH + 1.28, leftWallZ + 0.1, assets.chrome, false, false);
 
-      // 小便斗間的隱私小隔板
-      if (idx < 2) {
-        addBox(group, 0.045, 0.86, 0.36, ux + 0.43, 0.96, sinkWallZ - 0.19, assets.partitionPanel, false, true);
+      // 小便斗間實景風格「米黃色加高隔板」（帶圓弧感斜收造型）
+      if (idx < 3) {
+        const divX = ux + 0.45;
+        addBox(group, 0.042, 0.95, 0.42, divX, curbH + 0.96, leftWallZ + 0.22, assets.urinalDividerYellow, false, true);
       }
     });
+
+    // 小便斗區末端米黃色高隔板（將小便斗區與盡頭無障礙洗手區分隔，對照 104933.jpg 左遠端黃板）
+    addBox(group, 0.055, 1.82, 1.12, 1.72, curbH + 0.12 + 0.91, -halfZ + 0.68, assets.stallYellow, false, true);
+
+    // -------------------------------------------------------------------------
+    // 5. ★ 室內右側（Local Z = +1.75 靠樓梯隔牆）：實景整排 4 間米黃色塑鋼廁所隔間！
+    //    每間皆配：米黃側隔板＋黑色頂部固定橫桿＋獨立米黃門板（noCollide）＋白色馬桶
+    // -------------------------------------------------------------------------
+    const stallStartX = -2.75;
+    const stallW = 1.30;
+    const stallD = 1.12;
+    const stallBackZ = halfZ - 0.12; // +1.63
+    const stallFrontZ = stallBackZ - stallD; // +0.51（與左側小便斗 Z=-0.65 間留足 1.16m 寬闊走道！）
+
+    // 5 片米黃色側隔板＋黑色底部支撐腳座＋頂部連續黑色固定圓管橫桿
+    for (let i = 0; i <= 4; i++) {
+      const divX = stallStartX + i * stallW;
+      addBox(group, 0.055, 1.82, stallD, divX, curbH + 0.14 + 0.91, stallBackZ - stallD / 2, assets.stallYellow, false, true);
+      addBox(group, 0.045, 0.14, 0.045, divX, curbH + 0.07, stallFrontZ + 0.05, assets.blackRail, false, false);
+    }
+    const railGroup = new THREE.Group();
+    railGroup.userData.noCollide = true;
+    group.add(railGroup);
+    addBox(railGroup, stallW * 4 + 0.08, 0.045, 0.05, stallStartX + stallW * 2, curbH + 1.98, stallFrontZ, assets.blackRail, false, false);
+    // 橫跨盡頭走道上方的黑色頂部連接橫桿（對照 20261211_104933.jpg 盡頭門框橫桿）
+    addBox(railGroup, 0.05, 0.05, depthZ - 0.3, 1.72, curbH + 1.98, 0, assets.blackRail, false, false);
+
+    // 建立 4 間完整廁所隔間（第 1、3 間微開約 30° 方便檢視白色馬桶；第 2、4 間關閉呈現真實感）
+    const rightStalls = [
+      { openRad: 0.54, badge: assets.badge1 },
+      { openRad: 0.03, badge: assets.badge2 },
+      { openRad: 0.46, badge: assets.badge3 },
+      { openRad: 0.02, badge: assets.badge4 }
+    ];
+    rightStalls.forEach((cfg, idx) => {
+      const scx = stallStartX + (idx + 0.5) * stallW;
+      buildRightStall(group, scx, curbH, stallBackZ, stallW, stallD, cfg.openRad, cfg.badge, assets);
+    });
+
+    // -------------------------------------------------------------------------
+    // 6. ★ 盡頭無障礙友善空間（Local X ∈ [+1.80, +3.62]）：完全還原 20261211_104933.jpg 盡頭視景！
+    //    正中央白色壁掛洗手盆＋鏡子＋上方透光大窗＋不鏽鋼扶手＋左側無障礙馬桶！
+    // -------------------------------------------------------------------------
+    const farWallX = halfX - 0.14; // +3.61
+    // 中央壁掛式白色陶瓷小洗手盆（對照 104933.jpg 盡頭正中央）
+    const farBasin = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.14, 0.22, 16), assets.ceramicWhite);
+    farBasin.position.set(farWallX - 0.22, 0.76, -0.05);
+    farBasin.scale.set(0.95, 1, 1.2);
+    group.add(farBasin);
+    const farBasinInner = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.13, 0.03, 14), assets.ceramicInner);
+    farBasinInner.position.set(farWallX - 0.22, 0.87, -0.05);
+    farBasinInner.scale.set(0.95, 1, 1.2);
+    group.add(farBasinInner);
+    // 排水柱與鍍鉻水龍頭
+    const farPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.62, 10), assets.chrome);
+    farPipe.position.set(farWallX - 0.18, 0.36, -0.05);
+    group.add(farPipe);
+    addBox(group, 0.13, 0.035, 0.035, farWallX - 0.1, 0.96, -0.05, assets.chrome, false, false);
+    // 盡頭壁掛鏡子（位於高窗下方）
+    addBox(group, 0.03, 0.62, 0.72, farWallX - 0.03, 1.46, -0.05, assets.chrome, false, false);
+    addBox(group, 0.02, 0.56, 0.66, farWallX - 0.048, 1.46, -0.05, assets.mirrorGlass, false, false);
+    // 盡頭左側不鏽鋼安全扶手與無障礙坐式馬桶
+    addBox(group, 0.04, 0.04, 0.56, farWallX - 0.08, 0.86, -0.78, assets.chrome, false, false);
+    addBox(group, 0.04, 0.04, 0.56, farWallX - 0.08, 0.86, 0.68, assets.chrome, false, false);
+    buildToiletFixture(group, 2.75, 0.02, -halfZ + 0.16, 1, assets, true);
 
     return group;
   };

@@ -118,9 +118,9 @@
     { id: 'corridor3', name: '三樓五甲花磚走廊', desc: 'B 棟三樓白磚框深紅鏤空花磚景觀走廊，緊鄰五甲、六甲、音樂教室，俯瞰操場與百米直道一覽無遺。', x: -24.0, z: -5.2, floor: 3, yaw: 0.25, r: 12 }
   ];
 
-  // 判斷目前是否在建築 1F 抬高基座內（含 B 棟西端連通走廊至西端樓梯與廁所）
+  // 判斷目前是否在建築 1F 抬高基座內（含 A 棟正面翼西側走廊與 B 棟西端連通走廊至樓梯與廁所）
   function isInsideBuildingFootprint(x, z) {
-    const inFrontWing = x >= -4.8 && x <= 8.5 && z >= -14.0 && z <= 14.0;
+    const inFrontWing = x >= -7.3 && x <= 8.5 && z >= -14.0 && z <= 14.0;
     const inNorthWing = x >= -7.3 && x <= 3.3 && z >= -39.0 && z <= -13.5;
     const inMainWing = x >= -45.0 && x <= -4.5 && z >= -6.5 && z <= 6.5;
     const inWestWing = x >= -55.0 && x <= -44.2 && z >= -6.5 && z <= 12.6;

@@ -93,6 +93,8 @@ window.CampusApp.buildSchoolBuilding = function (scene, tex) {
   // ---------------------------------------------------------------------------
   function buildDoorAssembly(parent, cx, baseY, cz, doorW, doorH, wallT, doorSide, hingeSide, openAngleRad = 0.61) {
     const doorGroup = new THREE.Group();
+    // 整組門框與門扇皆標記 noCollide = true，確保進出教室門洞完全可穿透、絕不卡人！
+    doorGroup.userData.noCollide = true;
     doorGroup.position.set(cx, baseY, cz);
     if (doorSide === 'N') doorGroup.rotation.y = 0;
     else if (doorSide === 'W') doorGroup.rotation.y = Math.PI / 2;
@@ -154,14 +156,15 @@ window.CampusApp.buildSchoolBuilding = function (scene, tex) {
   // 輔助函式：分段建構「教室走廊側牆壁」（前後兩處門洞徹底留空，矮牆僅在兩門之間窗下！）
   // ---------------------------------------------------------------------------
   function buildCorridorWallWithDoors(parent, cx, baseY, cz, wallLen, wallT, doorSide) {
-    const doorW = 1.05;
+    // 加寬門洞至 1.25m（矮牆與實牆柱段依 1.25m 退縮，搭配整組門框／門扇 noCollide 確保進出完全不卡！）
+    const doorW = 1.25;
     const doorH = 2.25;
     const kneeH = 0.95;
     const winH = 1.85;
     const topWinH = H - (kneeH + winH); // 0.80m
     const lintelH = H - doorH;          // 1.35m
 
-    const endPier = wallLen <= 5.5 ? 0.30 : (wallLen >= 11.5 ? 0.70 : 0.45);
+    const endPier = wallLen <= 5.5 ? 0.25 : (wallLen >= 11.5 ? 0.65 : 0.40);
     const midW = wallLen - 2 * (endPier + doorW);
     const d1 = -wallLen / 2 + endPier + doorW / 2;
     const d2 = wallLen / 2 - endPier - doorW / 2;
@@ -452,9 +455,9 @@ window.CampusApp.buildSchoolBuilding = function (scene, tex) {
     addBox(f1, 0.42, H, 0.42, -6.95, Y1 + H / 2, z, mats.columnRed);
   });
 
-  // 1F 北翼辦公室操場側美勞展板（嚴格僅貼於兩門之間的窗下矮牆段，絕不封住教室門洞與窗戶！）
+  // 1F 北翼辦公室操場側美勞展板（嚴格僅貼於兩門之間的窗下矮牆段，絕不封住 1.25m 教室門洞與窗戶！）
   [-18.35, -27.35].forEach((artZ) => {
-    const artMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 0.82), mats.studentArt);
+    const artMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.3, 0.82), mats.studentArt);
     artMesh.rotation.y = -Math.PI / 2;
     artMesh.position.set(-4.63, Y1 + 0.48, artZ);
     f1.add(artMesh);

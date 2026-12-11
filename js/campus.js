@@ -362,10 +362,11 @@ window.CampusApp.buildCampusGrounds = function (scene, tex) {
   pathMesh.receiveShadow = true;
   courtGroup.add(pathMesh);
 
-  // 修剪方正的矮灌木綠籬（沿主教學翼與北翼操場側）
-  addBox(courtGroup, 26, 0.85, 0.9, -27.5, 0.42, -8.5, mats.hedge);
-  addBox(courtGroup, 0.9, 0.85, 22, -9.2, 0.42, -25.5, mats.hedge);
-  addBox(courtGroup, 3.6, 0.85, 2.2, -12.5, 0.42, -14.8, mats.hedge);
+  // 修剪方正的矮灌木綠籬（保留風雨操場 X∈[-44.5, -17.5] 往操場方向完全暢通無阻，僅於保健室前與 A 棟北翼分段點綴）
+  addBox(courtGroup, 4.2, 0.65, 0.8, -15.2, 0.325, -9.2, mats.hedge);
+  // A 棟北翼操場側矮綠籬（退至 X=-10.8 留寬敞步道，並於中段留 5m 通行缺口）
+  addBox(courtGroup, 0.85, 0.68, 7.0, -10.8, 0.34, -18.0, mats.hedge);
+  addBox(courtGroup, 0.85, 0.68, 7.0, -10.8, 0.34, -30.0, mats.hedge);
 
   // ---------------------------------------------------------------------------
   // 5. ★ 200 米 7 道紅土 PU 操場 ＋ 司令台前 100 公尺直線跑道一路連通至幼兒園廚房旁
@@ -602,7 +603,7 @@ window.CampusApp.buildCampusGrounds = function (scene, tex) {
   addBox(root, 95.15, 2.0, 0.35, -25.1, 1.0, 22.5, mats.whiteWallTile);
   addBox(root, 95.3, 0.12, 0.44, -25.1, 2.06, 22.5, mats.creamConcrete, false, true);
 
-  // 通用圓冠大樹生成器（多層球冠＋樹幹，自然不呆板）
+  // 通用圓冠大樹生成器（多層球冠＋樹幹；樹葉球冠標記 noCollide=true 絕不阻擋 2F/3F 走廊）
   function addCampusTree(x, z, scale = 1.0, goldTint = false) {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
@@ -614,16 +615,17 @@ window.CampusApp.buildCampusGrounds = function (scene, tex) {
 
     const leafMat = goldTint ? mats.foliageGold : (Math.abs(Math.round(x + z)) % 2 === 0 ? mats.foliage1 : mats.foliage2);
     const blobs = [
-      [0, trunkH + 1.5 * scale, 0, 2.3 * scale],
-      [1.2 * scale, trunkH + 0.9 * scale, 0.8 * scale, 1.6 * scale],
-      [-1.1 * scale, trunkH + 1.1 * scale, -0.7 * scale, 1.7 * scale],
-      [0.4 * scale, trunkH + 2.4 * scale, -0.6 * scale, 1.5 * scale]
+      [0, trunkH + 1.5 * scale, 0, 2.0 * scale],
+      [0.95 * scale, trunkH + 0.95 * scale, 0.65 * scale, 1.35 * scale],
+      [-0.9 * scale, trunkH + 1.1 * scale, -0.6 * scale, 1.45 * scale],
+      [0.3 * scale, trunkH + 2.3 * scale, -0.5 * scale, 1.3 * scale]
     ];
     blobs.forEach(([bx, by, bz, br]) => {
       const sp = new THREE.Mesh(new THREE.DodecahedronGeometry(br, 1), leafMat);
       sp.position.set(bx, by, bz);
       sp.castShadow = true;
       sp.receiveShadow = true;
+      sp.userData.noCollide = true;
       g.add(sp);
     });
     root.add(g);
@@ -642,7 +644,7 @@ window.CampusApp.buildCampusGrounds = function (scene, tex) {
     trunk.position.y = h / 2;
     trunk.rotation.z = ((Math.abs(Math.round(x * 13 + z * 7)) % 7) - 3) * 0.011;
     g.add(trunk);
-    // 羽狀頂葉叢
+    // 羽狀頂葉叢（標記 noCollide=true）
     const leafMat = Math.abs(Math.round(x + z)) % 2 === 0 ? mats.foliage1 : mats.foliage2;
     for (let i = 0; i < 7; i++) {
       const ang = (i / 7) * Math.PI * 2;
@@ -650,23 +652,24 @@ window.CampusApp.buildCampusGrounds = function (scene, tex) {
       frond.position.set(Math.cos(ang) * 0.92, h + 0.1, Math.sin(ang) * 0.92);
       frond.rotation.z = -Math.cos(ang) * 1.15;
       frond.rotation.x = Math.sin(ang) * 1.15;
+      frond.userData.noCollide = true;
       g.add(frond);
     }
     parent.add(g);
   }
 
-  // 擺放中庭、操場邊、廣園大樹（對應校景照片與空拍圖真實位置，避開新籃球場）
+  // 擺放中庭、操場邊、廣園大樹（全面外移並精算樹冠外緣，距校舍牆面及 2F/3F 走廊外緣皆保持 >= 2.1m 淨空！）
   const treeCoords = [
-    // 北翼操場側高大行道樹（參照 MAK_6982.JPG）
-    [-9.5, -15.5, 1.25, false], [-9.5, -22.5, 1.35, false], [-9.5, -30.0, 1.15, true],
-    // 主教學翼操場側樹木（參照 436695_0.jpg）
-    [-14.5, -9.2, 1.05, true], [-22.5, -9.2, 1.1, true], [-31.0, -9.2, 1.15, true], [-39.5, -9.2, 1.05, false],
-    // 廣園林蔭大樹（參照 MAK_7124.JPG、MAK_7146.JPG；東移離 A 棟外牆避免樹冠穿入 1F 校長室）
-    [8.6, -12.6, 1.0, false], [17.8, -18.5, 1.35, true], [18.5, -25.0, 1.15, true], [6.5, -39.5, 1.15, false],
+    // A 棟北翼操場側行道樹（走廊外緣 X=-7.08，樹冠最東緣 <= -9.27，淨空 >= 2.19m）
+    [-11.8, -16.5, 1.05, false], [-11.8, -23.5, 1.1, false], [-11.8, -31.0, 1.0, true],
+    // B 棟主教學翼操場側樹木（走廊外緣 Z=-6.3，樹冠最南緣 <= -8.60，淨空 >= 2.30m，且保留風雨操場開闊通透）
+    [-15.5, -10.6, 0.98, true], [-23.0, -10.6, 1.0, true], [-31.0, -10.6, 0.96, true],
+    // 廣園東側林蔭大樹（A 棟東牆 X=4.5 / 3.0，樹冠最西緣皆保持 >= 2.20m 淨空）
+    [9.0, -12.6, 0.98, false], [17.8, -18.5, 1.2, true], [18.5, -25.0, 1.1, true], [8.0, -40.2, 1.0, false],
     // 籃球場北側與操場北側綠樹
-    [18.5, -69.0, 1.3, false], [-66, -54, 1.0, true], [-66, -61, 1.05, true], [-58, -71, 1.25, false], [-22, -71, 1.3, false],
-    // B 棟與水泥路之間的南側草坪綠帶大樹（全數避開 Z∈[14.2, 17.4] 水泥路面！）
-    [7.2, 11.8, 1.0, false], [-8.0, 10.8, 1.1, false], [-21.5, 10.8, 1.15, true], [-32.0, 10.6, 1.2, false]
+    [18.5, -69.0, 1.25, false], [-66, -54, 1.0, true], [-66, -61, 1.05, true], [-58, -71, 1.2, false], [-22, -71, 1.25, false],
+    // B 棟與水泥路之間的南側草坪綠帶大樹（距 B 棟南廊 Z=6.3 與 A 棟東牆皆 >= 2.45m，且全數避開 Z∈[14.2, 17.4] 水泥路面）
+    [9.2, 11.6, 0.95, false], [-15.5, 10.8, 1.0, false], [-23.5, 10.8, 1.0, true], [-33.0, 10.8, 1.0, false]
   ];
   treeCoords.forEach(([x, z, sc, gold]) => addCampusTree(x, z, sc, gold));
 

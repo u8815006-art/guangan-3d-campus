@@ -157,6 +157,14 @@ window.CampusApp = window.CampusApp || {};
     return mesh;
   }
 
+  function markNoCollide(obj) {
+    if (obj) {
+      obj.userData = obj.userData || {};
+      obj.userData.noCollide = true;
+    }
+    return obj;
+  }
+
   // ---------------------------------------------------------------------------
   // 1. 走廊木製班牌／室名牌（格式化名稱 + 雙面懸掛木牌 + 門楣平貼牌）
   // ---------------------------------------------------------------------------
@@ -270,6 +278,11 @@ window.CampusApp = window.CampusApp || {};
     const title = formatPlaqueTitle(roomSpec);
     const plaqueMat = getPlaqueMaterial(title, roomSpec.floor);
 
+    // 整個班牌群組標記 noCollide，絕不干擾走廊與門洞通行
+    const plaqueGroup = markNoCollide(new THREE.Group());
+    plaqueGroup.name = 'CorridorPlaques';
+    group.add(plaqueGroup);
+
     const wallOuterX = doorSign * (W / 2 + 0.11);
     const hangZ = D >= 6.5 ? -D * 0.16 : -0.95;
 
@@ -277,43 +290,43 @@ window.CampusApp = window.CampusApp || {};
     const barLen = 0.90;
     const barCenterX = wallOuterX + doorSign * (barLen / 2);
     // 牆面固定鐵座與橫向吊桿
-    addBox(group, 0.06, 0.24, 0.12, wallOuterX + doorSign * 0.02, 2.94, hangZ, S.metalDark, false, false);
-    addBox(group, barLen, 0.045, 0.045, barCenterX, 2.96, hangZ, S.metalDark, false, false);
+    addBox(plaqueGroup, 0.06, 0.24, 0.12, wallOuterX + doorSign * 0.02, 2.94, hangZ, S.metalDark, false, false);
+    addBox(plaqueGroup, barLen, 0.045, 0.045, barCenterX, 2.96, hangZ, S.metalDark, false, false);
     // 兩條短吊鏈
     const pCenterX = wallOuterX + doorSign * 0.48;
-    addBox(group, 0.022, 0.14, 0.022, pCenterX - 0.24, 2.88, hangZ, S.metalDark, false, false);
-    addBox(group, 0.022, 0.14, 0.022, pCenterX + 0.24, 2.88, hangZ, S.metalDark, false, false);
+    addBox(plaqueGroup, 0.022, 0.14, 0.022, pCenterX - 0.24, 2.88, hangZ, S.metalDark, false, false);
+    addBox(plaqueGroup, 0.022, 0.14, 0.022, pCenterX + 0.24, 2.88, hangZ, S.metalDark, false, false);
 
     // 木牌本體（寬 0.78m、高 0.34m、厚 0.052m）
     const pw = 0.78;
     const ph = 0.34;
     const pt = 0.052;
     const py = 2.66;
-    addBox(group, pw, ph, pt, pCenterX, py, hangZ, S.plaqueWood, true, false);
+    addBox(plaqueGroup, pw, ph, pt, pCenterX, py, hangZ, S.plaqueWood, true, false);
 
     // 正反雙面清晰貼圖面（分別朝 +lz 與 -lz，絕不鏡像）
     const frontFace = new THREE.Mesh(new THREE.PlaneGeometry(pw - 0.02, ph - 0.02), plaqueMat);
     frontFace.position.set(pCenterX, py, hangZ + pt / 2 + 0.003);
-    group.add(frontFace);
+    plaqueGroup.add(frontFace);
 
     const backFace = new THREE.Mesh(new THREE.PlaneGeometry(pw - 0.02, ph - 0.02), plaqueMat);
     backFace.position.set(pCenterX, py, hangZ - pt / 2 - 0.003);
     backFace.rotation.y = Math.PI;
-    group.add(backFace);
+    plaqueGroup.add(backFace);
 
-    // 2. 前門上方牆楣「平貼式木製室名牌」（站在門口正對教室牆也一目了然）
-    const flatZ = D >= 6.5 ? -D / 2 + 0.85 : 0.45;
+    // 2. 前門上方牆楣「平貼式木製室名牌」（對齊 1.25m 加寬前門中心，站在門口一目了然）
+    const flatZ = D >= 11.5 ? -D / 2 + 1.32 : (D >= 6.5 ? -D / 2 + 1.08 : 0.45);
     const flatW = 0.86;
     const flatH = 0.30;
     const flatT = 0.036;
     const flatX = wallOuterX + doorSign * (flatT / 2 + 0.005);
     const flatY = 3.04;
-    addBox(group, flatT, flatH, flatW, flatX, flatY, flatZ, S.plaqueWood, false, false);
+    addBox(plaqueGroup, flatT, flatH, flatW, flatX, flatY, flatZ, S.plaqueWood, false, false);
 
     const flatFace = new THREE.Mesh(new THREE.PlaneGeometry(flatW - 0.02, flatH - 0.02), plaqueMat);
     flatFace.position.set(flatX + doorSign * (flatT / 2 + 0.003), flatY, flatZ);
     flatFace.rotation.y = doorSign < 0 ? -Math.PI / 2 : Math.PI / 2;
-    group.add(flatFace);
+    plaqueGroup.add(flatFace);
   }
 
   // ---------------------------------------------------------------------------
@@ -861,26 +874,31 @@ window.CampusApp = window.CampusApp || {};
    */
   function buildFrontBoard(group, roomSpec, W, D, centerX, S, opts) {
     const o = opts || {};
-    const boardW = o.width || Math.min(3.8, W - 2.6);
+    const boardW = o.width || Math.min(3.8, W - 2.8);
     const boardH = o.height || 1.28;
     const boardY = o.y || 1.62;
     const boardZ = -D / 2 + 0.16;
     const frameMat = o.frameMat || S.woodFrame;
     const mat = getRoomBoardMaterial(roomSpec);
 
+    // 黑板／白板／銀幕等牆面懸掛件標記 noCollide，避免貼牆移動時被板槽勾住
+    const boardGroup = markNoCollide(new THREE.Group());
+    boardGroup.name = 'FrontBoard';
+    group.add(boardGroup);
+
     // 立體背框
-    addBox(group, boardW + 0.08, boardH + 0.08, 0.06, centerX, boardY, boardZ, frameMat, false, false);
+    addBox(boardGroup, boardW + 0.08, boardH + 0.08, 0.06, centerX, boardY, boardZ, frameMat, false, false);
     // 前方清晰畫面（朝 +lz 面向室內，絕不鏡像）
     const face = new THREE.Mesh(new THREE.PlaneGeometry(boardW, boardH), mat);
     face.position.set(centerX, boardY, boardZ + 0.034);
-    group.add(face);
+    boardGroup.add(face);
 
     // 粉筆槽／白板筆槽（非銀幕時加上）
     if (!o.noTray) {
-      addBox(group, boardW * 0.92, 0.045, 0.10, centerX, boardY - boardH / 2 - 0.03, boardZ + 0.06, frameMat, false, false);
+      addBox(boardGroup, boardW * 0.92, 0.045, 0.10, centerX, boardY - boardH / 2 - 0.03, boardZ + 0.06, frameMat, false, false);
       // 板擦與彩色粉筆小點綴
-      addBox(group, 0.14, 0.04, 0.055, centerX - 0.6, boardY - boardH / 2 + 0.01, boardZ + 0.07, S.metalDark, false, false);
-      addBox(group, 0.09, 0.02, 0.02, centerX - 0.35, boardY - boardH / 2, boardZ + 0.07, S.whiteMatte, false, false);
+      addBox(boardGroup, 0.14, 0.04, 0.055, centerX - 0.6, boardY - boardH / 2 + 0.01, boardZ + 0.07, S.metalDark, false, false);
+      addBox(boardGroup, 0.09, 0.02, 0.02, centerX - 0.35, boardY - boardH / 2, boardZ + 0.07, S.whiteMatte, false, false);
     }
   }
 
@@ -890,8 +908,8 @@ window.CampusApp = window.CampusApp || {};
   function buildPodiumAndLectern(group, D, centerX, W, S, doorSign) {
     const podW = Math.min(3.6, W - 3.2);
     const podZ = -D / 2 + 0.72;
-    // 木質講台
-    addBox(group, podW, 0.18, 1.05, centerX, 0.09, podZ, S.woodWarm, false, true);
+    // 木質講台（低矮台階標記 noCollide，讓玩家可直接走上講台）
+    markNoCollide(addBox(group, podW, 0.18, 1.05, centerX, 0.09, podZ, S.woodWarm, false, true));
     // 講桌（靠非門側微偏，不影響前門進出）
     const lectX = centerX - doorSign * Math.min(0.95, podW * 0.28);
     addBox(group, 0.78, 0.92, 0.56, lectX, 0.18 + 0.46, podZ + 0.08, S.woodDark, true, true);
@@ -1331,11 +1349,11 @@ window.CampusApp = window.CampusApp || {};
       addBox(group, 0.91, 0.08, 1.05, bx, 0.62, bedZ - 0.22, idx === 0 ? S.bedBlanketPink : S.bedSheetBlue, false, true);
     });
 
-    // 病床間淺藍隔簾立架
+    // 病床間淺藍隔簾立架（軟質布簾標記 noCollide 不擋通行）
     const curtX = (bedXs[0] + bedXs[1]) / 2;
-    addCyl(group, 0.022, 0.022, 1.85, 8, curtX, 0.925, bedZ - 0.78, S.metalChrome, false);
-    addCyl(group, 0.022, 0.022, 1.85, 8, curtX, 0.925, bedZ + 0.78, S.metalChrome, false);
-    addBox(group, 0.03, 1.42, 1.54, curtX, 1.12, bedZ, S.curtainBlue, false, false);
+    markNoCollide(addCyl(group, 0.022, 0.022, 1.85, 8, curtX, 0.925, bedZ - 0.78, S.metalChrome, false));
+    markNoCollide(addCyl(group, 0.022, 0.022, 1.85, 8, curtX, 0.925, bedZ + 0.78, S.metalChrome, false));
+    markNoCollide(addBox(group, 0.03, 1.42, 1.54, curtX, 1.12, bedZ, S.curtainBlue, false, false));
 
     // 紅十字白色醫藥櫃（貼前牆窗側）
     const cabX = uxMax - 0.52;
@@ -1363,7 +1381,7 @@ window.CampusApp = window.CampusApp || {};
     buildFrontBoard(group, roomSpec, W, D, uCenterX, S, { frameMat: S.kinderColors[4] });
     const uW = uxMax - uxMin;
 
-    // 彩色拼圖地板軟墊（4×5 方格，貼地高 0.03m）
+    // 彩色拼圖地板軟墊（4×5 方格，貼地高 0.03m 且標記 noCollide）
     const matCols = 4;
     const matRows = 5;
     const tileW = Math.min(1.05, (uW - 0.4) / matCols);
@@ -1374,7 +1392,7 @@ window.CampusApp = window.CampusApp || {};
         const mx = uCenterX + (c - (matCols - 1) / 2) * tileW;
         const mz = matStartZ + (r + 0.5) * tileD;
         const colMat = S.kinderColors[(r * 2 + c) % S.kinderColors.length];
-        addBox(group, tileW - 0.03, 0.03, tileD - 0.03, mx, 0.015, mz, colMat, false, true);
+        markNoCollide(addBox(group, tileW - 0.03, 0.03, tileD - 0.03, mx, 0.015, mz, colMat, false, true));
       }
     }
 
@@ -1458,7 +1476,7 @@ window.CampusApp = window.CampusApp || {};
     // 接待訪客沙發區＋茶几＋地毯（位於室內中後段）
     const loungeX = uCenterX - (doorSign < 0 ? 0.55 : -0.55);
     const loungeZ = 1.05;
-    addBox(group, 3.2, 0.02, 2.2, loungeX, 0.01, loungeZ, S.carpetWarm, false, true);
+    markNoCollide(addBox(group, 3.2, 0.02, 2.2, loungeX, 0.01, loungeZ, S.carpetWarm, false, true));
     // 三人座沙發
     addBox(group, 2.05, 0.38, 0.76, loungeX, 0.22, loungeZ + 0.72, S.sofaFabric, true, true);
     addBox(group, 2.05, 0.48, 0.18, loungeX, 0.60, loungeZ + 1.02, S.sofaFabric, true, true);
@@ -1611,10 +1629,10 @@ window.CampusApp = window.CampusApp || {};
       noTray: true
     });
 
-    // 銀幕兩側酒紅舞台布幕飾條與大型落地音響
+    // 銀幕兩側酒紅舞台布幕飾條（標記 noCollide）與大型落地音響
     [-1, 1].forEach((side) => {
       const sx = uCenterX + side * (screenW / 2 + 0.36);
-      addBox(group, 0.48, 2.75, 0.14, sx, 1.55, -D / 2 + 0.24, S.stageCurtain, false, false);
+      markNoCollide(addBox(group, 0.48, 2.75, 0.14, sx, 1.55, -D / 2 + 0.24, S.stageCurtain, false, false));
       addBox(group, 0.38, 1.05, 0.36, sx, 0.525, -D / 2 + 0.72, S.screenBezel, true, true);
     });
 
@@ -1799,14 +1817,16 @@ window.CampusApp = window.CampusApp || {};
     const cabZ = D / 2 - 0.36;
     buildBookshelf(group, uCenterX, cabZ, cabW, 1.02, 0.36, S, false, type.length + (roomSpec.name || '').length);
 
-    // 後牆上方彩色佈告欄（英語教室／班級教室）
-    addBox(group, cabW, 0.96, 0.05, uCenterX, 1.88, D / 2 - 0.15, S.woodFrame, false, false);
-    addBox(group, cabW - 0.12, 0.84, 0.06, uCenterX, 1.88, D / 2 - 0.16, type === 'english' ? S.bedSheetBlue : S.creamPaper, false, false);
+    // 後牆上方彩色佈告欄（懸掛牆飾標記 noCollide，不影響通行）
+    const bulletinGroup = markNoCollide(new THREE.Group());
+    addBox(bulletinGroup, cabW, 0.96, 0.05, uCenterX, 1.88, D / 2 - 0.15, S.woodFrame, false, false);
+    addBox(bulletinGroup, cabW - 0.12, 0.84, 0.06, uCenterX, 1.88, D / 2 - 0.16, type === 'english' ? S.bedSheetBlue : S.creamPaper, false, false);
     // 佈告欄上貼著幾張彩色作品紙
     for (let i = 0; i < 4; i++) {
       const px = uCenterX - cabW * 0.34 + i * (cabW * 0.22);
-      addBox(group, 0.42, 0.52, 0.02, px, 1.88, D / 2 - 0.19, S.kinderColors[i % S.kinderColors.length], false, false);
+      addBox(bulletinGroup, 0.42, 0.52, 0.02, px, 1.88, D / 2 - 0.19, S.kinderColors[i % S.kinderColors.length], false, false);
     }
+    group.add(bulletinGroup);
   }
 
   // ---------------------------------------------------------------------------
@@ -1849,9 +1869,9 @@ window.CampusApp = window.CampusApp || {};
     // 1. 走廊外牆懸掛式雙面木製班牌＋門楣平貼室名牌
     buildCorridorPlaques(roomGroup, roomSpec, W, D, doorSign, S);
 
-    // 2. 計算室內安全可用範圍（嚴格保留走廊門洞內側至少 1.38m 淨空！）
-    const doorClearance = 1.38;
-    const windowMargin = 0.42;
+    // 2. 計算室內安全可用範圍（從走廊牆中線內縮 1.75m，確保門洞內牆面淨空 >= 1.64m，進出絕不卡家具！）
+    const doorClearance = 1.75;
+    const windowMargin = 0.35;
     const uxMin = doorSign < 0 ? -W / 2 + doorClearance : -W / 2 + windowMargin;
     const uxMax = doorSign < 0 ? W / 2 - windowMargin : W / 2 - doorClearance;
     const uCenterX = (uxMin + uxMax) / 2;

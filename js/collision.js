@@ -9,10 +9,11 @@
 window.CampusApp = window.CampusApp || {};
 
 window.CampusApp.createCollisionSystem = function (buildingRoot, groundsRoot) {
-  const PLAYER_RADIUS = 0.26;
+  // 玩家半徑 0.20m（直徑 0.40m）：穩穩擋住實牆與 2F/3F 女兒牆，過 1.25m 教室門洞與廁所門更寬鬆滑順
+  const PLAYER_RADIUS = 0.20;
   const BODY_BOTTOM_OFFSET = 0.35;
   const BODY_TOP_OFFSET = 1.75;
-  const MAX_SUBSTEP = 0.14;
+  const MAX_SUBSTEP = 0.12;
 
   // 校園外圍安全邊界（對齊彩繪圍牆、南側圍牆 Z=+22.5 與廣志街馬路）
   const WORLD_BOUNDS = {
@@ -79,6 +80,9 @@ window.CampusApp.createCollisionSystem = function (buildingRoot, groundsRoot) {
 
       // 4. 跳過緊貼各樓層地坪的窄幅樓板／樓梯口踏板平台（避免爬樓梯頂端被樓板側面擋住）
       if (sizeY <= 0.26 && Math.min(sizeX, sizeZ) >= 0.50 && isNearFloorLevel(maxY)) return;
+
+      // 5. 戶外群組（groundsRoot）內高度位於二樓以上之高處裝飾（如樹葉球冠、旗桿頂等）不阻擋 2F/3F 走廊
+      if (root === groundsRoot && minY >= 2.3) return;
 
       colliders.push({ minX, maxX, minY, maxY, minZ, maxZ });
     });
